@@ -137,12 +137,12 @@ let teamSet = new Set();
 // ── Fallback cup data (can't parse colours from API) ──
 // MMH Cup: last-man-standing — eliminated if none of your 8 players score
 const FALLBACK_CUP = {
-  totalWeeks: 16,
+  totalWeeks: 17,
   teams: [
     { name: 'AC MilAnthony', eliminatedWeek: null },
     { name: 'Inter MilAndy', eliminatedWeek: null },
     { name: 'Levski SOFia', eliminatedWeek: null },
-    { name: 'The (C)amp Town Ladies', eliminatedWeek: null },
+    { name: 'The (C)amp Town Ladies', eliminatedWeek: 17 },
     { name: 'GazzatasaJay', eliminatedWeek: 9 },
     { name: 'Urawa Red Simons', eliminatedWeek: 9 },
     { name: 'eBBFleet United', eliminatedWeek: 5 },
