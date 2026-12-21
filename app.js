@@ -631,21 +631,26 @@ function renderGwSelector() {
   });
 }
 
-function renderSquads() {
+function renderSquads(filter = '') {
   const grid = document.getElementById('squadsGrid');
   if (DATA.squads.length === 0) return;
+  const q = filter.toLowerCase().trim();
 
   grid.innerHTML = DATA.squads.map(s => {
+    const matchingPlayers = q ? s.players.filter(p => p.name.toLowerCase().includes(q)) : [];
+    const hasMatch = !q || matchingPlayers.length > 0;
+
     const playersHtml = s.players.map((p, i) => {
       const isCup = p.pos ? p.pos > 5 : (p.round ? p.round > 5 : i >= 5);
       const label = isCup ? 'Cup' : (p.pos || p.round || i + 1);
-      return `<div class="squad-player${isCup ? ' squad-cup-player' : ''}">
+      const hit = q && p.name.toLowerCase().includes(q);
+      return `<div class="squad-player${isCup ? ' squad-cup-player' : ''}${hit ? ' squad-hit' : ''}">
         <span class="player-name">${esc(p.name)}</span>
         <span class="player-round${isCup ? ' cup-tag' : ''}">${label}</span>
       </div>`;
     }).join('');
 
-    return `<div class="squad-card">
+    return `<div class="squad-card${q && !hasMatch ? ' squad-dimmed' : ''}">
       <div class="squad-card-header">
         <div class="squad-team-color" style="background:${teamColor(s.team)}"></div>
         <span class="squad-team-name team-link" data-team="${esc(s.team)}">${esc(s.team)}</span>
@@ -654,6 +659,10 @@ function renderSquads() {
     </div>`;
   }).join('');
 }
+
+document.getElementById('squadSearch').addEventListener('input', e => {
+  renderSquads(e.target.value);
+});
 
 function renderCup() {
   const bracket = document.getElementById('cupBracket');
