@@ -133,6 +133,42 @@ function parseGazette(table) {
 let DATA = { table: [], fixtures: {}, squads: [], cup: [], gazette: [], players: [] };
 let currentGw = 1;
 let teamSet = new Set();
+let liveRefreshTimer = null;
+
+// ── Live scoring overlay ─────────────────────────
+async function fetchLiveData() {
+  try {
+    const resp = await fetch('live.json?t=' + Date.now());
+    if (!resp.ok) return null;
+    const data = await resp.json();
+    const age = Date.now() - new Date(data.updated).getTime();
+    if (age > 2 * 60 * 60 * 1000) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+function applyLiveData(live) {
+  if (!live || !live.matches) return false;
+  DATA.fixtures[live.gameweek] = live.matches;
+  currentGw = live.gameweek;
+  renderGwSelector();
+  renderFixtures(currentGw);
+  const statusEl = document.querySelector('.gameweek-label');
+  if (statusEl) {
+    statusEl.innerHTML = '<span class="live-badge"><span class="live-dot"></span>LIVE</span> Gameweek ' + live.gameweek;
+  }
+  return true;
+}
+
+function startLivePolling() {
+  if (liveRefreshTimer) return;
+  liveRefreshTimer = setInterval(async () => {
+    const fresh = await fetchLiveData();
+    if (fresh) applyLiveData(fresh);
+  }, 60000);
+}
 
 // ── Fallback cup data (can't parse colours from API) ──
 // MMH Cup: last-man-standing — eliminated if none of your 8 players score
@@ -240,6 +276,13 @@ async function fetchAllData() {
 
   const weekCount = Object.keys(DATA.fixtures).length;
   setStatus(`Live — ${DATA.table.length} teams, ${weekCount} gameweeks`);
+
+  // Check for live scoring overlay
+  const live = await fetchLiveData();
+  if (live) {
+    applyLiveData(live);
+    startLivePolling();
+  }
 }
 
 function setStatus(msg) {
@@ -294,10 +337,15 @@ function renderFixtures(week) {
     const played = m.hScore !== null && m.aScore !== null;
     const hWin = played && m.hScore > m.aScore;
     const aWin = played && m.aScore > m.hScore;
+    const isLive = !!m.live;
 
     const hScorers = (m.homeScorers || []);
     const aScorers = (m.awayScorers || []);
     const hasScorers = hScorers.length > 0 || aScorers.length > 0;
+
+    const hCup = (m.homeCupScorers || []);
+    const aCup = (m.awayCupScorers || []);
+    const hasCupScorers = hCup.length > 0 || aCup.length > 0;
 
     const scorerGoalText = (s) => s.goals > 1 ? ` (${s.goals})` : '';
     const scorersHtml = hasScorers ? `<div class="fixture-scorers">
@@ -309,7 +357,20 @@ function renderFixtures(week) {
       ).join('')}</div>
     </div>` : '';
 
-    return `<div class="fixture-card">
+    const cupHtml = hasCupScorers ? `<div class="fixture-scorers cup-scorers">
+      <div class="cup-label">Cup only</div>
+      <div class="fixture-scorers-side home-scorers">${hCup.map(s =>
+        `<span class="scorer cup-scorer">${esc(s.name)}${scorerGoalText(s)}</span>`
+      ).join('')}</div>
+      <div class="fixture-scorers-side away-scorers">${aCup.map(s =>
+        `<span class="scorer cup-scorer">${esc(s.name)}${scorerGoalText(s)}</span>`
+      ).join('')}</div>
+    </div>` : '';
+
+    const liveBadge = isLive ? '<span class="live-match-badge"><span class="live-dot"></span>LIVE</span>' : '';
+
+    return `<div class="fixture-card${isLive ? ' fixture-live' : ''}">
+      ${liveBadge}
       <div class="fixture-team home">
         <div class="team-badge" style="background:${teamColor(m.home)}"></div>
         <span class="fixture-team-name">${esc(m.home)}</span>
@@ -324,6 +385,7 @@ function renderFixtures(week) {
         <span class="fixture-team-name">${esc(m.away)}</span>
       </div>
       ${scorersHtml}
+      ${cupHtml}
     </div>`;
   }).join('');
 }
