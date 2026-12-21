@@ -54,7 +54,7 @@ async function handleListSubscriptions(env) {
   const subs = [];
   for (const key of list.keys) {
     const val = await env.PUSH_SUBS.get(key.name, 'json');
-    if (val) subs.push({ team: val.team, endpoint: val.subscription.endpoint });
+    if (val) subs.push({ team: val.team, subscription: val.subscription });
   }
   return json({ subscriptions: subs });
 }

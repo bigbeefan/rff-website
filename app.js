@@ -165,8 +165,113 @@ function parseGazette(table) {
   }).filter(g => g.url);
 }
 
+function parseFixtureList(table) {
+  const fixtures = {};
+  for (const row of table.rows) {
+    const c = row.c.map(cellVal);
+    const week = Number(c[0]);
+    const home = String(c[1]).trim();
+    const away = String(c[2]).trim();
+    if (week && home && away) {
+      if (!fixtures[week]) fixtures[week] = [];
+      fixtures[week].push({ home, away });
+    }
+  }
+  return fixtures;
+}
+
+function parseSchedule(table) {
+  const schedule = {};
+  const parseGDate = (s) => {
+    const m = String(s).match(/Date\((\d+),(\d+),(\d+)\)/);
+    if (!m) return null;
+    return new Date(Number(m[1]), Number(m[2]), Number(m[3]));
+  };
+  for (const row of table.rows) {
+    const c = row.c.map(cellVal);
+    const week = Number(c[3]);
+    if (!week) continue;
+    schedule[week] = { start: parseGDate(c[0]), end: parseGDate(c[1]) };
+  }
+  return schedule;
+}
+
+function formatDateRange(sched) {
+  if (!sched || !sched.start) return '';
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const s = sched.start;
+  const e = sched.end;
+  const sStr = `${s.getDate()} ${months[s.getMonth()]}`;
+  if (!e) return sStr;
+  if (s.getMonth() === e.getMonth()) return `${s.getDate()}–${e.getDate()} ${months[s.getMonth()]}`;
+  return `${sStr} – ${e.getDate()} ${months[e.getMonth()]}`;
+}
+
+function getH2H(teamA, teamB) {
+  const results = [];
+  const weeks = Object.keys(DATA.fixtures).map(Number).sort((a, b) => a - b);
+  for (const w of weeks) {
+    for (const m of DATA.fixtures[w]) {
+      if (m.upcoming) continue;
+      if (m.hScore === null) continue;
+      if ((m.home === teamA && m.away === teamB) || (m.home === teamB && m.away === teamA)) {
+        results.push({ week: w, home: m.home, away: m.away, hScore: m.hScore, aScore: m.aScore });
+      }
+    }
+  }
+  return results;
+}
+
+function buildTeamStats(teamName) {
+  const tableRow = DATA.table.find(t => t.club === teamName);
+  const squad = DATA.squads.find(s => s.team === teamName);
+  const results = [];
+  const weekScores = {};
+  const playerGoals = {};
+  const weeks = Object.keys(DATA.fixtures).map(Number).sort((a, b) => a - b);
+
+  for (const w of weeks) {
+    for (const m of DATA.fixtures[w]) {
+      if (m.upcoming || m.hScore === null) continue;
+      if (m.home === teamName) {
+        results.push({ week: w, opponent: m.away, goalsFor: m.hScore, goalsAgainst: m.aScore, home: true });
+        weekScores[w] = (weekScores[w] || 0) + m.hScore;
+        for (const p of (m.homePlayers || [])) {
+          if (p.goals > 0) playerGoals[p.name] = (playerGoals[p.name] || 0) + p.goals;
+        }
+      } else if (m.away === teamName) {
+        results.push({ week: w, opponent: m.home, goalsFor: m.aScore, goalsAgainst: m.hScore, home: false });
+        weekScores[w] = (weekScores[w] || 0) + m.aScore;
+        for (const p of (m.awayPlayers || [])) {
+          if (p.goals > 0) playerGoals[p.name] = (playerGoals[p.name] || 0) + p.goals;
+        }
+      }
+    }
+  }
+
+  let bestWeek = { week: 0, goals: 0 };
+  for (const [w, g] of Object.entries(weekScores)) {
+    if (g > bestWeek.goals) bestWeek = { week: Number(w), goals: g };
+  }
+
+  let biggestWin = null;
+  for (const r of results) {
+    const margin = r.goalsFor - r.goalsAgainst;
+    if (margin > 0 && (!biggestWin || margin > biggestWin.margin)) {
+      biggestWin = { ...r, margin };
+    }
+  }
+
+  const cleanSheets = results.filter(r => r.goalsAgainst === 0).length;
+  const topScorers = Object.entries(playerGoals)
+    .map(([name, goals]) => ({ name, goals }))
+    .sort((a, b) => b.goals - a.goals);
+
+  return { tableRow, squad, results, bestWeek, biggestWin, cleanSheets, topScorers, weekScores };
+}
+
 // ── Data store ────────────────────────────────────
-let DATA = { table: [], fixtures: {}, squads: [], cup: [], gazette: [], players: [] };
+let DATA = { table: [], fixtures: {}, squads: [], cup: [], gazette: [], players: [], fixtureList: {}, schedule: {} };
 let currentGw = 1;
 let teamSet = new Set();
 let liveRefreshTimer = null;
@@ -264,10 +369,12 @@ async function fetchAllData() {
     );
   }
 
-  const [squadsResult, gazetteResult, playerListResult, ...weekResults] = await Promise.all([
+  const [squadsResult, gazetteResult, playerListResult, fixtureListResult, scheduleResult, ...weekResults] = await Promise.all([
     fetchSheet('Draft Squads').catch(() => null),
     fetchSheet('RFF Gazette').catch(() => null),
     fetchSheet('Master Player List').catch(() => null),
+    fetchSheet('Fixtures').catch(() => null),
+    fetchSheet('Schedule').catch(() => null),
     ...weekPromises,
   ]);
 
@@ -288,6 +395,21 @@ async function fetchAllData() {
       }
     }
   }
+  if (fixtureListResult) DATA.fixtureList = parseFixtureList(fixtureListResult);
+  if (scheduleResult) DATA.schedule = parseSchedule(scheduleResult);
+
+  for (let w = 1; w <= MAX_WEEKS; w++) {
+    if (!DATA.fixtures[w] && DATA.fixtureList[w]) {
+      DATA.fixtures[w] = DATA.fixtureList[w].map(f => ({
+        home: f.home, away: f.away,
+        hScore: null, aScore: null,
+        homeScorers: [], awayScorers: [],
+        homePlayers: [], awayPlayers: [],
+        upcoming: true,
+      }));
+    }
+  }
+
   currentGw = latestPlayedWeek || 1;
   renderGwSelector();
   renderFixtures(currentGw);
@@ -383,7 +505,7 @@ function renderTable() {
       <td class="stat-cell"><span class="pos-num ${posClass}">${t.pos}</span></td>
       <td><div class="club-cell">
         <div class="team-badge" style="background:${teamColor(t.club)}"></div>
-        <span class="team-name">${esc(t.club)}</span>
+        <span class="team-name team-link" data-team="${esc(t.club)}">${esc(t.club)}</span>
       </div></td>
       <td class="stat-cell">${t.pl}</td>
       <td class="stat-cell">${t.w}</td>
@@ -406,7 +528,11 @@ function renderFixtures(week) {
     return;
   }
 
-  grid.innerHTML = matches.map(m => {
+  const sched = DATA.schedule[week];
+  const isUpcoming = matches[0] && matches[0].upcoming;
+  const dateHtml = sched ? `<div class="fixture-week-date">${formatDateRange(sched)}</div>` : '';
+
+  grid.innerHTML = (isUpcoming ? dateHtml : '') + matches.map(m => {
     const played = m.hScore !== null && m.aScore !== null;
     const hWin = played && m.hScore > m.aScore;
     const aWin = played && m.aScore > m.hScore;
@@ -448,23 +574,39 @@ function renderFixtures(week) {
 
     const liveBadge = isLive ? '<span class="live-match-badge"><span class="live-dot"></span>LIVE</span>' : '';
 
-    return `<div class="fixture-card${isLive ? ' fixture-live' : ''}">
+    const h2hResults = getH2H(m.home, m.away).filter(r => r.week !== week);
+    const h2hHtml = h2hResults.length > 0 ? `<div class="fixture-h2h">
+      <div class="h2h-label">Previous meeting${h2hResults.length > 1 ? 's' : ''}</div>
+      ${h2hResults.map(r => {
+        const rHWin = r.hScore > r.aScore;
+        const rAWin = r.aScore > r.hScore;
+        return `<div class="h2h-row">
+          <span class="h2h-week">GW ${r.week}</span>
+          <span class="h2h-team${rHWin ? ' h2h-winner' : ''}">${esc(r.home)}</span>
+          <span class="h2h-score">${r.hScore} – ${r.aScore}</span>
+          <span class="h2h-team${rAWin ? ' h2h-winner' : ''}">${esc(r.away)}</span>
+        </div>`;
+      }).join('')}
+    </div>` : '';
+
+    return `<div class="fixture-card${isLive ? ' fixture-live' : ''}${m.upcoming ? ' fixture-upcoming' : ''}">
       ${liveBadge}
       <div class="fixture-team home">
         <div class="team-badge" style="background:${teamColor(m.home)}"></div>
-        <span class="fixture-team-name">${esc(m.home)}</span>
+        <span class="fixture-team-name team-link" data-team="${esc(m.home)}">${esc(m.home)}</span>
       </div>
       <div class="fixture-score">
-        <span class="score-val ${hWin ? 'winner' : ''}">${played ? m.hScore : '-'}</span>
-        <span class="divider">:</span>
-        <span class="score-val ${aWin ? 'winner' : ''}">${played ? m.aScore : '-'}</span>
+        <span class="score-val ${hWin ? 'winner' : ''}">${played ? m.hScore : m.upcoming ? '' : '-'}</span>
+        <span class="divider">${m.upcoming ? 'vs' : ':'}</span>
+        <span class="score-val ${aWin ? 'winner' : ''}">${played ? m.aScore : m.upcoming ? '' : '-'}</span>
       </div>
       <div class="fixture-team away">
         <div class="team-badge" style="background:${teamColor(m.away)}"></div>
-        <span class="fixture-team-name">${esc(m.away)}</span>
+        <span class="fixture-team-name team-link" data-team="${esc(m.away)}">${esc(m.away)}</span>
       </div>
       ${playersHtml}
       ${cupHtml}
+      ${h2hHtml}
     </div>`;
   }).join('');
 }
@@ -474,9 +616,10 @@ function renderGwSelector() {
   const weeks = Object.keys(DATA.fixtures).map(Number).sort((a, b) => a - b);
   if (weeks.length === 0) return;
 
-  sel.innerHTML = weeks.map(w =>
-    `<button class="gw-btn${w === currentGw ? ' active' : ''}" data-gw="${w}">GW ${w}</button>`
-  ).join('');
+  sel.innerHTML = weeks.map(w => {
+    const isUpcoming = DATA.fixtures[w] && DATA.fixtures[w][0] && DATA.fixtures[w][0].upcoming;
+    return `<button class="gw-btn${w === currentGw ? ' active' : ''}${isUpcoming ? ' gw-future' : ''}" data-gw="${w}">GW ${w}</button>`;
+  }).join('');
 
   sel.querySelectorAll('.gw-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -505,7 +648,7 @@ function renderSquads() {
     return `<div class="squad-card">
       <div class="squad-card-header">
         <div class="squad-team-color" style="background:${teamColor(s.team)}"></div>
-        <span class="squad-team-name">${esc(s.team)}</span>
+        <span class="squad-team-name team-link" data-team="${esc(s.team)}">${esc(s.team)}</span>
       </div>
       <div class="squad-players">${playersHtml}</div>
     </div>`;
@@ -563,7 +706,7 @@ function renderCup() {
       <td class="cup-team-cell">
         <div class="cup-team-info">
           <div class="team-badge" style="background:${teamColor(t.name)}"></div>
-          <span class="cup-team-name">${esc(t.name)}</span>
+          <span class="cup-team-name team-link" data-team="${esc(t.name)}">${esc(t.name)}</span>
         </div>
       </td>
       ${cells}
@@ -641,6 +784,106 @@ function renderGazette() {
   ).join('');
 }
 
+// ── Team Overlay ─────────────────────────────────
+function renderTeamOverlay(teamName) {
+  const stats = buildTeamStats(teamName);
+  const t = stats.tableRow;
+  const overlay = document.getElementById('teamOverlay');
+
+  const posOrdinal = (n) => {
+    const s = ['th','st','nd','rd'];
+    const v = n % 100;
+    return n + (s[(v - 20) % 10] || s[v] || s[0]);
+  };
+
+  const formHtml = t ? (t.form || []).map(f =>
+    `<span class="form-pill ${f}">${f}</span>`
+  ).join('') : '';
+
+  const statsHtml = t ? `<div class="to-stats-grid">
+    <div class="to-stat"><div class="to-stat-num">${t.pl}</div><div class="to-stat-label">Played</div></div>
+    <div class="to-stat"><div class="to-stat-num to-win">${t.w}</div><div class="to-stat-label">Won</div></div>
+    <div class="to-stat"><div class="to-stat-num to-draw">${t.d}</div><div class="to-stat-label">Drawn</div></div>
+    <div class="to-stat"><div class="to-stat-num to-loss">${t.l}</div><div class="to-stat-label">Lost</div></div>
+    <div class="to-stat"><div class="to-stat-num">${t.f}</div><div class="to-stat-label">Scored</div></div>
+    <div class="to-stat"><div class="to-stat-num">${t.a}</div><div class="to-stat-label">Conceded</div></div>
+  </div>` : '';
+
+  const squadHtml = stats.squad ? `<div class="to-section">
+    <h3 class="to-section-title">Current Squad</h3>
+    <div class="to-squad-list">
+      ${stats.squad.players.map((p, i) => {
+        const isCup = p.pos ? p.pos > 5 : (p.round ? p.round > 5 : i >= 5);
+        const goals = stats.topScorers.find(s => s.name === p.name);
+        return `<div class="to-squad-player${isCup ? ' to-cup-player' : ''}">
+          <span>${esc(p.name)}</span>
+          <span class="to-squad-meta">${goals ? goals.goals + ' goal' + (goals.goals !== 1 ? 's' : '') : ''}${isCup ? ' · Cup' : ''}</span>
+        </div>`;
+      }).join('')}
+    </div>
+  </div>` : '';
+
+  const scorersHtml = stats.topScorers.length > 0 ? `<div class="to-section">
+    <h3 class="to-section-title">Top Scorers</h3>
+    <div class="to-scorers-list">
+      ${stats.topScorers.slice(0, 8).map((s, i) =>
+        `<div class="to-scorer-row">
+          <span class="to-scorer-pos">${i + 1}</span>
+          <span class="to-scorer-name">${esc(s.name)}</span>
+          <span class="to-scorer-goals">${s.goals}</span>
+        </div>`
+      ).join('')}
+    </div>
+  </div>` : '';
+
+  const highlightsHtml = `<div class="to-section">
+    <h3 class="to-section-title">Highlights</h3>
+    <div class="to-highlights">
+      ${stats.bestWeek.goals > 0 ? `<div class="to-highlight"><span class="to-hl-label">Best gameweek</span><span class="to-hl-val">GW ${stats.bestWeek.week} — ${stats.bestWeek.goals} goal${stats.bestWeek.goals !== 1 ? 's' : ''}</span></div>` : ''}
+      ${stats.biggestWin ? `<div class="to-highlight"><span class="to-hl-label">Biggest win</span><span class="to-hl-val">${stats.biggestWin.goalsFor}–${stats.biggestWin.goalsAgainst} vs ${esc(stats.biggestWin.opponent)} (GW ${stats.biggestWin.week})</span></div>` : ''}
+      <div class="to-highlight"><span class="to-hl-label">Clean sheets</span><span class="to-hl-val">${stats.cleanSheets}</span></div>
+      ${t ? `<div class="to-highlight"><span class="to-hl-label">Goals per week</span><span class="to-hl-val">${(t.f / Math.max(t.pl, 1)).toFixed(1)}</span></div>` : ''}
+    </div>
+  </div>`;
+
+  const resultsHtml = stats.results.length > 0 ? `<div class="to-section">
+    <h3 class="to-section-title">Results</h3>
+    <div class="to-results-list">
+      ${stats.results.map(r => {
+        const won = r.goalsFor > r.goalsAgainst;
+        const drawn = r.goalsFor === r.goalsAgainst;
+        const cls = won ? 'W' : drawn ? 'D' : 'L';
+        return `<div class="to-result-row">
+          <span class="to-result-week">GW ${r.week}</span>
+          <span class="to-result-opp">${r.home ? 'vs' : '@'} ${esc(r.opponent)}</span>
+          <span class="to-result-score">${r.goalsFor}–${r.goalsAgainst}</span>
+          <span class="form-pill ${cls}">${cls}</span>
+        </div>`;
+      }).join('')}
+    </div>
+  </div>` : '';
+
+  overlay.innerHTML = `<div class="to-content">
+    <button class="to-close" id="toClose">&times;</button>
+    <div class="to-header">
+      <div class="to-header-badge" style="background:${teamColor(teamName)}"></div>
+      <div class="to-header-info">
+        <h2 class="to-header-name">${esc(teamName)}</h2>
+        ${t ? `<span class="to-header-pos">${posOrdinal(t.pos)} — ${t.pts} pts</span>` : ''}
+      </div>
+    </div>
+    ${formHtml ? `<div class="to-form"><div class="form-pills">${formHtml}</div></div>` : ''}
+    ${statsHtml}
+    ${highlightsHtml}
+    ${squadHtml}
+    ${scorersHtml}
+    ${resultsHtml}
+  </div>`;
+
+  overlay.classList.add('active');
+  document.getElementById('toClose').addEventListener('click', () => overlay.classList.remove('active'));
+}
+
 // ── Helpers ───────────────────────────────────────
 function esc(str) {
   const el = document.createElement('span');
@@ -660,6 +903,16 @@ document.getElementById('mainNav').addEventListener('click', e => {
   const btn = e.target.closest('.nav-btn');
   if (!btn) return;
   switchView(btn.dataset.view);
+});
+
+document.getElementById('content').addEventListener('click', e => {
+  const link = e.target.closest('[data-team]');
+  if (!link) return;
+  renderTeamOverlay(link.dataset.team);
+});
+
+document.getElementById('teamOverlay').addEventListener('click', e => {
+  if (e.target === e.currentTarget) e.currentTarget.classList.remove('active');
 });
 
 // ── Push Notifications ───────────────────────────
