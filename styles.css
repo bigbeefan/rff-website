@@ -800,6 +800,14 @@ body {
 
 .cup-scorer { font-style: italic; }
 
+.squad-cup-player { opacity: .6; }
+.cup-tag {
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  font-size: 10px;
+  letter-spacing: .5px;
+}
+
 /* ── Scrollbar ─────────────────────────────────────── */
 ::-webkit-scrollbar { width: 8px; }
 ::-webkit-scrollbar-track { background: var(--bg-deep); }

@@ -122,6 +122,31 @@ function parseSquads(table) {
   return squads;
 }
 
+function parseSquadsFromWeek(table, teamSet) {
+  const squads = {};
+  let currentHome = null, currentAway = null;
+  let homeIdx = 0, awayIdx = 0;
+  for (const row of table.rows) {
+    const c = row.c.map(cellVal);
+    const col0 = String(c[0]).trim();
+    const col4 = String(c[4]).trim();
+    if (col0 && col4 && teamSet.has(col0) && teamSet.has(col4)) {
+      currentHome = col0;
+      currentAway = col4;
+      homeIdx = 0;
+      awayIdx = 0;
+      if (!squads[currentHome]) squads[currentHome] = [];
+      if (!squads[currentAway]) squads[currentAway] = [];
+    } else if (currentHome) {
+      if (col0) { homeIdx++; squads[currentHome].push({ name: col0, pos: homeIdx }); }
+      if (col4) { awayIdx++; squads[currentAway].push({ name: col4, pos: awayIdx }); }
+    }
+  }
+  return Object.entries(squads)
+    .map(([team, players]) => ({ team, players }))
+    .sort((a, b) => a.team.localeCompare(b.team));
+}
+
 function parseGazette(table) {
   return table.rows.map((r, i) => {
     const c = r.c.map(cellVal);
@@ -238,13 +263,17 @@ async function fetchAllData() {
   // Parse weeks
   DATA.fixtures = {};
   let latestPlayedWeek = 0;
+  let latestWeekData = null;
   for (const result of weekResults) {
     if (!result) continue;
     const matches = parseWeek(result.data, expandedTeamSet);
     if (matches.length > 0) {
       DATA.fixtures[result.week] = matches;
       if (matches.some(m => m.hScore !== null)) {
-        latestPlayedWeek = Math.max(latestPlayedWeek, result.week);
+        if (result.week > latestPlayedWeek) {
+          latestPlayedWeek = result.week;
+          latestWeekData = result.data;
+        }
       }
     }
   }
@@ -252,8 +281,11 @@ async function fetchAllData() {
   renderGwSelector();
   renderFixtures(currentGw);
 
-  // Parse squads
-  if (squadsResult) {
+  // Parse squads — prefer latest week (has current transfers) over Draft Squads
+  if (latestWeekData) {
+    DATA.squads = parseSquadsFromWeek(latestWeekData, expandedTeamSet);
+    renderSquads();
+  } else if (squadsResult) {
     DATA.squads = parseSquads(squadsResult);
     renderSquads();
   }
@@ -414,12 +446,14 @@ function renderSquads() {
   if (DATA.squads.length === 0) return;
 
   grid.innerHTML = DATA.squads.map(s => {
-    const playersHtml = s.players.map(p =>
-      `<div class="squad-player">
+    const playersHtml = s.players.map((p, i) => {
+      const isCup = p.pos ? p.pos > 5 : (p.round ? p.round > 5 : i >= 5);
+      const label = isCup ? 'Cup' : (p.pos || p.round || i + 1);
+      return `<div class="squad-player${isCup ? ' squad-cup-player' : ''}">
         <span class="player-name">${esc(p.name)}</span>
-        <span class="player-round">R${p.round}</span>
-      </div>`
-    ).join('');
+        <span class="player-round${isCup ? ' cup-tag' : ''}">${label}</span>
+      </div>`;
+    }).join('');
 
     return `<div class="squad-card">
       <div class="squad-card-header">
