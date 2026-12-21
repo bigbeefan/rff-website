@@ -30,6 +30,7 @@
       <div class="header-meta">
         <span class="live-dot"></span>
         <span class="gameweek-label">Gameweek 12</span>
+        <button class="notify-btn" id="notifyBtn" title="Goal notifications">🔔</button>
       </div>
     </div>
   </header>
@@ -114,6 +115,16 @@
   <footer class="site-footer">
     <p>RFF 26/27 &middot; Real Fantasy Football</p>
   </footer>
+
+  <!-- Notification team picker modal -->
+  <div class="notify-modal-overlay" id="notifyModal">
+    <div class="notify-modal">
+      <h3>Goal Notifications</h3>
+      <p class="notify-desc">Get notified when a player scores in your match.</p>
+      <div id="notifyContent"></div>
+      <button class="notify-close" id="notifyClose">Close</button>
+    </div>
+  </div>
 
   <script src="app.js"></script>
 </body>

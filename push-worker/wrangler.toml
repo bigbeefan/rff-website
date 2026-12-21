@@ -1,0 +1,13 @@
+name = "rff-push"
+main = "worker.js"
+compatibility_date = "2024-01-01"
+
+[[kv_namespaces]]
+binding = "PUSH_SUBS"
+id = ""  # Fill in after: npx wrangler kv namespace create PUSH_SUBS
+
+[vars]
+VAPID_PUBLIC_KEY = "BHdSINFSt3Du_7BnTQabp9EWxBn1gwH7PMmWTOgElEr6wq3r7vOUf5B7sPkSmooUiNEpW-q-4FsSTY_H8dawVEY"
+
+# Set the private key as a secret (not stored in this file):
+# npx wrangler secret put VAPID_PRIVATE_KEY

@@ -1,6 +1,8 @@
 // ── Config ─────────────────────────────────────────
 const SHEET_ID = '1bVZCJROYXizZ2KNMu8QSSzBMef2NlxYkwlKRmkixEaM';
 const MAX_WEEKS = 30;
+const VAPID_PUBLIC_KEY = 'BHdSINFSt3Du_7BnTQabp9EWxBn1gwH7PMmWTOgElEr6wq3r7vOUf5B7sPkSmooUiNEpW-q-4FsSTY_H8dawVEY';
+const PUSH_API = ''; // Set to Cloudflare Worker URL once deployed
 
 // ── Team colours ──────────────────────────────────
 const TEAM_COLORS = {
@@ -659,6 +661,153 @@ document.getElementById('mainNav').addEventListener('click', e => {
   if (!btn) return;
   switchView(btn.dataset.view);
 });
+
+// ── Push Notifications ───────────────────────────
+function getTeamList() {
+  if (DATA.table && DATA.table.length > 0) return DATA.table.map(t => t.club);
+  return Object.keys(TEAM_COLORS);
+}
+
+function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - base64String.length % 4) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const raw = atob(base64);
+  const arr = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+  return arr;
+}
+
+function getSubscribedTeam() {
+  return localStorage.getItem('rff-notify-team');
+}
+
+function setSubscribedTeam(team) {
+  if (team) localStorage.setItem('rff-notify-team', team);
+  else localStorage.removeItem('rff-notify-team');
+}
+
+function updateNotifyBtn() {
+  const btn = document.getElementById('notifyBtn');
+  const team = getSubscribedTeam();
+  btn.classList.toggle('subscribed', !!team);
+  btn.title = team ? `Notifications: ${team}` : 'Goal notifications';
+}
+
+async function subscribeToPush(team) {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+    alert('Push notifications are not supported in this browser.');
+    return false;
+  }
+  const permission = await Notification.requestPermission();
+  if (permission !== 'granted') {
+    alert('Notification permission was denied.');
+    return false;
+  }
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) {
+    sub = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+    });
+  }
+  if (PUSH_API) {
+    await fetch(PUSH_API + '/subscribe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ team, subscription: sub.toJSON() }),
+    });
+  }
+  setSubscribedTeam(team);
+  updateNotifyBtn();
+  return true;
+}
+
+async function unsubscribeFromPush() {
+  const reg = await navigator.serviceWorker.ready;
+  const sub = await reg.pushManager.getSubscription();
+  if (sub) {
+    if (PUSH_API) {
+      await fetch(PUSH_API + '/unsubscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ endpoint: sub.endpoint }),
+      }).catch(() => {});
+    }
+    await sub.unsubscribe();
+  }
+  setSubscribedTeam(null);
+  updateNotifyBtn();
+}
+
+function renderNotifyModal() {
+  const content = document.getElementById('notifyContent');
+  const current = getSubscribedTeam();
+
+  if (current) {
+    content.innerHTML = `
+      <div class="notify-status">
+        <div class="team-badge" style="background:${teamColor(current)}"></div>
+        <span>Subscribed to <strong>${esc(current)}</strong></span>
+      </div>
+      <button class="notify-unsub-btn" id="notifyUnsub">Unsubscribe</button>
+      <p class="notify-hint">Or pick a different team:</p>
+      <div class="notify-teams" id="notifyTeams"></div>`;
+  } else {
+    content.innerHTML = `
+      <p class="notify-hint">Pick your team:</p>
+      <div class="notify-teams" id="notifyTeams"></div>`;
+  }
+
+  const grid = document.getElementById('notifyTeams');
+  const teams = getTeamList();
+  grid.innerHTML = teams.map(t =>
+    `<button class="notify-team-btn${t === current ? ' active' : ''}" data-team="${esc(t)}">
+      <div class="team-badge" style="background:${teamColor(t)}"></div>
+      <span>${esc(t)}</span>
+    </button>`
+  ).join('');
+
+  grid.addEventListener('click', async (e) => {
+    const btn = e.target.closest('.notify-team-btn');
+    if (!btn) return;
+    const team = btn.dataset.team;
+    btn.textContent = 'Subscribing...';
+    const ok = await subscribeToPush(team);
+    if (ok) {
+      document.getElementById('notifyModal').classList.remove('active');
+    }
+    renderNotifyModal();
+  });
+
+  const unsub = document.getElementById('notifyUnsub');
+  if (unsub) {
+    unsub.addEventListener('click', async () => {
+      await unsubscribeFromPush();
+      renderNotifyModal();
+    });
+  }
+}
+
+document.getElementById('notifyBtn').addEventListener('click', () => {
+  renderNotifyModal();
+  document.getElementById('notifyModal').classList.add('active');
+});
+
+document.getElementById('notifyClose').addEventListener('click', () => {
+  document.getElementById('notifyModal').classList.remove('active');
+});
+
+document.getElementById('notifyModal').addEventListener('click', (e) => {
+  if (e.target === e.currentTarget) {
+    document.getElementById('notifyModal').classList.remove('active');
+  }
+});
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+updateNotifyBtn();
 
 // ── Init ──────────────────────────────────────────
 fetchAllData();
