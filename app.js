@@ -2,7 +2,7 @@
 const SHEET_ID = '1bVZCJROYXizZ2KNMu8QSSzBMef2NlxYkwlKRmkixEaM';
 const MAX_WEEKS = 30;
 const VAPID_PUBLIC_KEY = 'BHdSINFSt3Du_7BnTQabp9EWxBn1gwH7PMmWTOgElEr6wq3r7vOUf5B7sPkSmooUiNEpW-q-4FsSTY_H8dawVEY';
-const PUSH_API = ''; // Set to Cloudflare Worker URL once deployed
+const PUSH_API = 'https://rff-push.rff-push.workers.dev';
 
 // ── Team colours ──────────────────────────────────
 const TEAM_COLORS = {

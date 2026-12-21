@@ -4,7 +4,7 @@ compatibility_date = "2024-01-01"
 
 [[kv_namespaces]]
 binding = "PUSH_SUBS"
-id = ""  # Fill in after: npx wrangler kv namespace create PUSH_SUBS
+id = "0dcd943109894b2da6969400bd198a21"
 
 [vars]
 VAPID_PUBLIC_KEY = "BHdSINFSt3Du_7BnTQabp9EWxBn1gwH7PMmWTOgElEr6wq3r7vOUf5B7sPkSmooUiNEpW-q-4FsSTY_H8dawVEY"
