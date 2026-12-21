@@ -695,32 +695,48 @@ function updateNotifyBtn() {
 
 async function subscribeToPush(team) {
   if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-    alert('Push notifications are not supported in this browser.');
+    alert('Push notifications are not supported in this browser. On iPhone, add this site to your Home Screen first.');
     return false;
   }
-  const permission = await Notification.requestPermission();
-  if (permission !== 'granted') {
-    alert('Notification permission was denied.');
+  try {
+    const permission = await Notification.requestPermission();
+    if (permission !== 'granted') {
+      alert('Notification permission was denied. Please allow notifications in your browser settings.');
+      return false;
+    }
+    let reg;
+    try {
+      reg = await navigator.serviceWorker.register('sw.js');
+      await navigator.serviceWorker.ready;
+    } catch (e) {
+      alert('Service worker registration failed: ' + e.message);
+      return false;
+    }
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+      });
+    }
+    if (PUSH_API) {
+      const resp = await fetch(PUSH_API + '/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ team, subscription: sub.toJSON() }),
+      });
+      if (!resp.ok) {
+        alert('Failed to register with server. Please try again.');
+        return false;
+      }
+    }
+    setSubscribedTeam(team);
+    updateNotifyBtn();
+    return true;
+  } catch (e) {
+    alert('Subscription failed: ' + e.message);
     return false;
   }
-  const reg = await navigator.serviceWorker.ready;
-  let sub = await reg.pushManager.getSubscription();
-  if (!sub) {
-    sub = await reg.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
-    });
-  }
-  if (PUSH_API) {
-    await fetch(PUSH_API + '/subscribe', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ team, subscription: sub.toJSON() }),
-    });
-  }
-  setSubscribedTeam(team);
-  updateNotifyBtn();
-  return true;
 }
 
 async function unsubscribeFromPush() {
