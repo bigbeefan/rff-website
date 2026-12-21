@@ -305,9 +305,39 @@ async function fetchAllData() {
     renderGazette();
   }
 
-  // Parse player list
+  // Parse player list and enrich with per-week goals from fixtures
   if (playerListResult) {
     DATA.players = parsePlayerList(playerListResult);
+    const weekGoals = {};
+    for (const [wk, matches] of Object.entries(DATA.fixtures)) {
+      const w = Number(wk);
+      for (const m of matches) {
+        for (const p of (m.homePlayers || [])) {
+          if (p.goals > 0) {
+            const key = p.name + '|' + m.home;
+            if (!weekGoals[key]) weekGoals[key] = { name: p.name, team: m.home, weeks: {} };
+            weekGoals[key].weeks[w] = (weekGoals[key].weeks[w] || 0) + p.goals;
+          }
+        }
+        for (const p of (m.awayPlayers || [])) {
+          if (p.goals > 0) {
+            const key = p.name + '|' + m.away;
+            if (!weekGoals[key]) weekGoals[key] = { name: p.name, team: m.away, weeks: {} };
+            weekGoals[key].weeks[w] = (weekGoals[key].weeks[w] || 0) + p.goals;
+          }
+        }
+      }
+    }
+    const totalWeeks = latestPlayedWeek || 1;
+    for (const p of DATA.players) {
+      const key = p.name + '|' + p.team;
+      const wg = weekGoals[key];
+      p.weeklyGoals = [];
+      for (let w = 1; w <= totalWeeks; w++) {
+        p.weeklyGoals.push(wg ? (wg.weeks[w] || 0) : 0);
+      }
+    }
+    DATA.totalWeeks = totalWeeks;
     renderScorers();
   }
 
@@ -556,8 +586,19 @@ function renderScorers() {
   const container = document.getElementById('scorersGrid');
   if (DATA.players.length === 0) return;
 
-  const rows = DATA.players.map((p, i) =>
-    `<tr>
+  const maxGoalsInWeek = Math.max(1, ...DATA.players.flatMap(p => p.weeklyGoals || []));
+
+  const rows = DATA.players.map((p, i) => {
+    const wg = p.weeklyGoals || [];
+    const barsHtml = wg.map((g, wi) => {
+      const h = g > 0 ? Math.max(4, Math.round((g / maxGoalsInWeek) * 28)) : 0;
+      const title = `GW ${wi + 1}: ${g} goal${g !== 1 ? 's' : ''}`;
+      return `<div class="spark-bar-slot" title="${title}">
+        ${g > 0 ? `<div class="spark-bar" style="height:${h}px"><span class="spark-val">${g}</span></div>` : ''}
+      </div>`;
+    }).join('');
+
+    return `<tr>
       <td class="stat-cell"><span class="pos-num ${i < 3 ? 'top' : ''}">${i + 1}</span></td>
       <td><div class="club-cell">
         <div class="team-badge" style="background:${teamColor(p.team)}"></div>
@@ -565,8 +606,9 @@ function renderScorers() {
       </div></td>
       <td class="stat-cell hide-mobile"><span class="scorer-team-name">${esc(p.team)}</span></td>
       <td class="pts-cell">${p.total}</td>
-    </tr>`
-  ).join('');
+      <td class="spark-cell"><div class="spark-chart">${barsHtml}</div></td>
+    </tr>`;
+  }).join('');
 
   container.innerHTML = `<div class="table-wrapper">
     <table class="league-table scorers-table">
@@ -575,6 +617,7 @@ function renderScorers() {
         <th>Player</th>
         <th class="hide-mobile">Fantasy Team</th>
         <th class="col-pts">Goals</th>
+        <th class="spark-header">Week by Week</th>
       </tr></thead>
       <tbody>${rows}</tbody>
     </table>

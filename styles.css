@@ -458,6 +458,52 @@ body {
 
 .scorers-table { min-width: 0; }
 
+.spark-header { text-align: center; font-size: 12px; }
+
+.spark-cell { padding: 4px 8px; vertical-align: bottom; }
+
+.spark-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 32px;
+}
+
+.spark-bar-slot {
+  flex: 1;
+  min-width: 8px;
+  max-width: 16px;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.spark-bar {
+  width: 100%;
+  background: var(--win);
+  border-radius: 2px 2px 0 0;
+  position: relative;
+  min-height: 4px;
+}
+
+.spark-val {
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--text-primary);
+  display: none;
+}
+
+.spark-bar-slot:hover .spark-val { display: block; }
+
+@media (max-width: 700px) {
+  .spark-cell, .spark-header { display: none; }
+}
+
 /* ── Squads ────────────────────────────────────────── */
 .squads-grid {
   display: grid;
