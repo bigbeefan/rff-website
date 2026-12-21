@@ -391,6 +391,43 @@ body {
 .score-val { min-width: 20px; text-align: center; }
 .score-val.winner { color: var(--win); }
 
+.fixture-players {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--border-light);
+  padding-top: 8px;
+  margin-top: 4px;
+}
+
+.player-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto 1fr;
+  gap: 0;
+  padding: 3px 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.player-cell {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-cell.home { text-align: left; padding-right: 4px; }
+.player-cell.away { text-align: right; padding-left: 4px; }
+.player-cell.scored { color: var(--win); font-weight: 600; }
+
+.goals-cell {
+  min-width: 24px;
+  text-align: center;
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.goals-cell.home { border-right: 1px solid var(--border-light); padding-right: 6px; }
+.goals-cell.away { padding-left: 6px; }
+
 .fixture-scorers {
   grid-column: 1 / -1;
   display: grid;

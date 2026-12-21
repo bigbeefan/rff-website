@@ -66,6 +66,7 @@ function parseTable(table) {
 function parseWeek(table, teamSet) {
   const matches = [];
   let current = null;
+  let playerIdx = 0;
   for (const row of table.rows) {
     const c = row.c.map(cellVal);
     const col0 = String(c[0]).trim();
@@ -78,13 +79,21 @@ function parseWeek(table, teamSet) {
         aScore: Number(c[3]),
         homeScorers: [],
         awayScorers: [],
+        homePlayers: [],
+        awayPlayers: [],
       };
+      playerIdx = 0;
       matches.push(current);
     } else if (current && col0) {
+      playerIdx++;
       const hGoals = Number(c[1]) || 0;
       const aGoals = Number(c[3]) || 0;
       if (hGoals > 0) current.homeScorers.push({ name: col0, goals: hGoals });
       if (aGoals > 0 && col4) current.awayScorers.push({ name: col4, goals: aGoals });
+      if (playerIdx <= 5) {
+        current.homePlayers.push({ name: col0, goals: hGoals });
+        if (col4) current.awayPlayers.push({ name: col4, goals: aGoals });
+      }
     }
   }
   const allZero = matches.every(m => m.hScore === 0 && m.aScore === 0);
@@ -371,22 +380,28 @@ function renderFixtures(week) {
     const aWin = played && m.aScore > m.hScore;
     const isLive = !!m.live;
 
-    const hScorers = (m.homeScorers || []);
-    const aScorers = (m.awayScorers || []);
-    const hasScorers = hScorers.length > 0 || aScorers.length > 0;
+    const hPlayers = (m.homePlayers || []);
+    const aPlayers = (m.awayPlayers || []);
+    const hasPlayers = hPlayers.length > 0 || aPlayers.length > 0;
 
     const hCup = (m.homeCupScorers || []);
     const aCup = (m.awayCupScorers || []);
     const hasCupScorers = hCup.length > 0 || aCup.length > 0;
 
     const scorerGoalText = (s) => s.goals > 1 ? ` (${s.goals})` : '';
-    const scorersHtml = hasScorers ? `<div class="fixture-scorers">
-      <div class="fixture-scorers-side home-scorers">${hScorers.map(s =>
-        `<span class="scorer">${esc(s.name)}${scorerGoalText(s)}</span>`
-      ).join('')}</div>
-      <div class="fixture-scorers-side away-scorers">${aScorers.map(s =>
-        `<span class="scorer">${esc(s.name)}${scorerGoalText(s)}</span>`
-      ).join('')}</div>
+
+    const maxRows = Math.max(hPlayers.length, aPlayers.length);
+    const playersHtml = hasPlayers && played ? `<div class="fixture-players">
+      ${Array.from({ length: maxRows }, (_, i) => {
+        const hp = hPlayers[i];
+        const ap = aPlayers[i];
+        return `<div class="player-row">
+          <span class="player-cell home${hp && hp.goals > 0 ? ' scored' : ''}">${hp ? esc(hp.name) : ''}</span>
+          <span class="goals-cell home">${hp ? hp.goals : ''}</span>
+          <span class="goals-cell away">${ap ? ap.goals : ''}</span>
+          <span class="player-cell away${ap && ap.goals > 0 ? ' scored' : ''}">${ap ? esc(ap.name) : ''}</span>
+        </div>`;
+      }).join('')}
     </div>` : '';
 
     const cupHtml = hasCupScorers ? `<div class="fixture-scorers cup-scorers">
@@ -416,7 +431,7 @@ function renderFixtures(week) {
         <div class="team-badge" style="background:${teamColor(m.away)}"></div>
         <span class="fixture-team-name">${esc(m.away)}</span>
       </div>
-      ${scorersHtml}
+      ${playersHtml}
       ${cupHtml}
     </div>`;
   }).join('');
