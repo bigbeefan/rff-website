@@ -511,8 +511,85 @@ body {
   color: var(--text-primary);
 }
 
-@media (max-width: 700px) {
+/* ── Scorer expand (mobile) ─────────────────────── */
+.scorer-expand-hint { display: none; }
+.scorer-detail { display: none; }
+
+@media (max-width: 768px) {
   .spark-cell, .spark-header { display: none; }
+
+  .scorer-expand-hint {
+    display: inline;
+    font-size: 10px;
+    color: var(--text-secondary);
+    margin-left: 4px;
+    transition: transform .2s;
+  }
+  .scorer-row.expanded .scorer-expand-hint { transform: rotate(180deg); }
+  .scorer-row { cursor: pointer; }
+
+  .scorer-detail.open {
+    display: table-row;
+  }
+
+  .scorer-detail-inner {
+    padding: 10px 8px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .scorer-detail-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .sd-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--card-bg, #1e2a3a);
+    border: 1px solid var(--border, #2d3748);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .sd-label {
+    color: var(--text-secondary);
+    font-weight: 400;
+    font-size: 11px;
+  }
+
+  .scorer-detail-chart-label {
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+  }
+
+  .spark-chart-mobile {
+    height: 40px;
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+  }
+
+  .spark-chart-mobile .spark-bar-slot {
+    min-width: 10px;
+    max-width: 20px;
+  }
+
+  .spark-chart-mobile .spark-val {
+    font-size: 8px;
+    top: -12px;
+  }
+}
+
+@media (min-width: 769px) {
+  .scorer-expand-hint { display: none !important; }
 }
 
 /* ── Squads ────────────────────────────────────────── */

@@ -271,7 +271,7 @@ function buildTeamStats(teamName) {
 }
 
 // ── Data store ────────────────────────────────────
-let DATA = { table: [], fixtures: {}, squads: [], cup: [], gazette: [], players: [], fixtureList: {}, schedule: {} };
+let DATA = { table: [], fixtures: {}, squads: [], cup: [], gazette: [], players: [], fixtureList: {}, schedule: {}, clubLookup: {} };
 let currentGw = 1;
 let teamSet = new Set();
 let liveRefreshTimer = null;
@@ -492,6 +492,21 @@ async function fetchAllData() {
     fetchSheet('Schedule').catch(() => null),
     ...weekPromises,
   ]);
+
+  // Load club lookup from rff-squads.json
+  try {
+    const sqResp = await fetch('rff-squads.json?t=' + Date.now());
+    if (sqResp.ok) {
+      const sqData = await sqResp.json();
+      const lookup = {};
+      for (const [team, roster] of Object.entries(sqData.teams || {})) {
+        for (const p of [...(roster.league || []), ...(roster.cupOnly || [])]) {
+          lookup[p.name] = { club: p.club, team };
+        }
+      }
+      DATA.clubLookup = lookup;
+    }
+  } catch (e) { /* non-critical */ }
 
   // Parse weeks
   DATA.fixtures = {};
@@ -918,15 +933,38 @@ function renderScorers() {
       </div>`;
     }).join('');
 
-    return `<tr>
+    const clubMatch = p.name.match(/\(([^)]+)\)$/);
+    const club = clubMatch ? clubMatch[1] : (DATA.clubLookup[p.name]?.club || '');
+    const bestWeek = wg.length > 0 ? Math.max(...wg) : 0;
+    const weeksScored = wg.filter(g => g > 0).length;
+
+    return `<tr class="scorer-row" data-idx="${i}">
       <td class="stat-cell"><span class="pos-num ${i < 3 ? 'top' : ''}">${i + 1}</span></td>
       <td><div class="club-cell">
         <div class="team-badge" style="background:${teamColor(p.team)}"></div>
         <span class="team-name">${esc(p.name)}</span>
+        <span class="scorer-expand-hint">&#9662;</span>
       </div></td>
       <td class="stat-cell hide-mobile"><span class="scorer-team-name">${esc(p.team)}</span></td>
       <td class="pts-cell">${p.total}</td>
       <td class="spark-cell"><div class="spark-chart">${barsHtml}</div></td>
+    </tr>
+    <tr class="scorer-detail" id="scorer-detail-${i}">
+      <td colspan="5">
+        <div class="scorer-detail-inner">
+          <div class="scorer-detail-stats">
+            ${club ? `<span class="sd-pill"><span class="sd-label">Club</span> ${esc(club)}</span>` : ''}
+            <span class="sd-pill"><span class="sd-label">Team</span> ${esc(p.team)}</span>
+            <span class="sd-pill"><span class="sd-label">Goals</span> ${p.total}</span>
+            <span class="sd-pill"><span class="sd-label">Best GW</span> ${bestWeek}</span>
+            <span class="sd-pill"><span class="sd-label">Scored in</span> ${weeksScored}/${wg.length} wks</span>
+          </div>
+          <div class="scorer-detail-chart">
+            <div class="scorer-detail-chart-label">Week by Week</div>
+            <div class="spark-chart spark-chart-mobile">${barsHtml}</div>
+          </div>
+        </div>
+      </td>
     </tr>`;
   }).join('');
 
@@ -942,6 +980,21 @@ function renderScorers() {
       <tbody>${rows}</tbody>
     </table>
   </div>`;
+
+  container.querySelectorAll('.scorer-row').forEach(row => {
+    row.addEventListener('click', () => {
+      if (window.innerWidth > 768) return;
+      const idx = row.dataset.idx;
+      const detail = document.getElementById('scorer-detail-' + idx);
+      const isOpen = detail.classList.contains('open');
+      container.querySelectorAll('.scorer-detail.open').forEach(d => d.classList.remove('open'));
+      container.querySelectorAll('.scorer-row.expanded').forEach(r => r.classList.remove('expanded'));
+      if (!isOpen) {
+        detail.classList.add('open');
+        row.classList.add('expanded');
+      }
+    });
+  });
 }
 
 function renderGazette() {
