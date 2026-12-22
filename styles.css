@@ -740,6 +740,54 @@ body {
   background: rgba(248, 81, 73, .12);
 }
 
+/* ── Cup Mobile Cards ─────────────────────────────── */
+.cup-mobile-list { display: none; }
+
+.cup-mobile-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  margin-bottom: 8px;
+}
+
+.cup-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  margin-bottom: 6px;
+}
+
+.cup-card-elim { opacity: .6; }
+
+.cup-card-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.cup-card-dots {
+  display: flex;
+  gap: 4px;
+}
+
+.cup-dot {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+}
+
+.cup-dot-alive { background: rgba(63, 185, 80, .3); }
+.cup-dot-elim { background: var(--loss); }
+.cup-dot-out { background: var(--bg-elevated); opacity: .3; }
+
 /* ── Gazette ───────────────────────────────────────── */
 .gazette-list {
   display: grid;
@@ -1059,6 +1107,13 @@ body {
   .squads-grid {
     grid-template-columns: 1fr;
   }
+
+  .cup-tracker-desktop { display: none; }
+  .cup-mobile-list { display: block; }
+  .cup-stats { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .cup-stat-card { padding: 14px 8px; }
+  .cup-stat-num { font-size: 28px; }
+  .cup-stat-label { font-size: 11px; }
 }
 
 /* ── Live scoring ─────────────────────────────────── */

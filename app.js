@@ -745,8 +745,35 @@ function renderCup() {
     </tr>`;
   }).join('');
 
+  const lastWeeks = Math.min(3, cup.totalWeeks);
+  const startWk = cup.totalWeeks - lastWeeks + 1;
+  const mobileCards = cup.teams.map(t => {
+    const isAlive = t.eliminatedWeek === null;
+    const dots = Array.from({ length: lastWeeks }, (_, i) => {
+      const wk = startWk + i;
+      if (isAlive) return `<span class="cup-dot cup-dot-alive" title="Wk ${wk}"></span>`;
+      if (wk < t.eliminatedWeek) return `<span class="cup-dot cup-dot-alive" title="Wk ${wk}"></span>`;
+      if (wk === t.eliminatedWeek) return `<span class="cup-dot cup-dot-elim" title="Wk ${wk}"></span>`;
+      return `<span class="cup-dot cup-dot-out" title="Wk ${wk}"></span>`;
+    }).join('');
+    const statusHtml = isAlive
+      ? `<span class="cup-status cup-status-alive">ALIVE</span>`
+      : `<span class="cup-status cup-status-elim">OUT WK ${t.eliminatedWeek}</span>`;
+    return `<div class="cup-card ${isAlive ? '' : 'cup-card-elim'}">
+      <div class="cup-card-left">
+        <div class="cup-team-info">
+          <div class="team-badge" style="background:${teamColor(t.name)}"></div>
+          <span class="cup-team-name team-link" data-team="${esc(t.name)}">${esc(t.name)}</span>
+        </div>
+        <div class="cup-card-dots">${dots}</div>
+      </div>
+      ${statusHtml}
+    </div>`;
+  }).join('');
+  const mobileLabel = `Wks ${startWk}–${cup.totalWeeks}`;
+
   bracket.innerHTML = `${statsHtml}
-    <div class="cup-tracker">
+    <div class="cup-tracker cup-tracker-desktop">
       <table class="cup-table">
         <thead><tr>
           <th class="cup-team-header">Team</th>
@@ -755,6 +782,10 @@ function renderCup() {
         </tr></thead>
         <tbody>${teamRows}</tbody>
       </table>
+    </div>
+    <div class="cup-mobile-list">
+      <div class="cup-mobile-label">${mobileLabel}</div>
+      ${mobileCards}
     </div>`;
 }
 
