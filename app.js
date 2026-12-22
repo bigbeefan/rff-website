@@ -1313,5 +1313,52 @@ if ('serviceWorker' in navigator) {
 }
 updateNotifyBtn();
 
+// ── Welcome Banner ───────────────────────────────
+let deferredInstallPrompt = null;
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  const installBtn = document.getElementById('welcomeInstall');
+  if (installBtn) installBtn.style.display = '';
+});
+
+(function initWelcomeBanner() {
+  const banner = document.getElementById('welcomeBanner');
+  if (!banner) return;
+
+  const dismissed = localStorage.getItem('rff-welcome-dismissed');
+  const subscribed = getSubscribedTeam();
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches;
+
+  if (dismissed || (subscribed && isStandalone)) return;
+
+  banner.style.display = '';
+
+  document.getElementById('welcomeNotify').addEventListener('click', () => {
+    renderNotifyModal();
+    document.getElementById('notifyModal').classList.add('active');
+  });
+
+  document.getElementById('welcomeInstall').addEventListener('click', () => {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      deferredInstallPrompt.userChoice.then(() => { deferredInstallPrompt = null; });
+    } else {
+      const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      if (isIOS) {
+        alert('Tap the Share button (↑) at the bottom of Safari, then tap "Add to Home Screen".');
+      } else {
+        alert('Open this site in Chrome or Edge, tap the menu (⋮), then tap "Add to Home Screen" or "Install App".');
+      }
+    }
+  });
+
+  document.getElementById('welcomeDismiss').addEventListener('click', () => {
+    banner.style.display = 'none';
+    localStorage.setItem('rff-welcome-dismissed', '1');
+  });
+})();
+
 // ── Init ──────────────────────────────────────────
 fetchAllData();

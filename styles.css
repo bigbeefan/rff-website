@@ -1017,6 +1017,64 @@ body {
 
 .notify-close:hover { border-color: var(--accent); }
 
+/* ── Welcome Banner ────────────────────────────────── */
+.welcome-banner {
+  background: linear-gradient(135deg, rgba(88,166,255,.12), rgba(63,185,80,.08));
+  border-bottom: 1px solid var(--border-light);
+}
+.welcome-inner {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  position: relative;
+}
+.welcome-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.welcome-text strong { color: var(--text-primary); font-size: 15px; }
+.welcome-text span { color: var(--text-secondary); font-size: 13px; }
+.welcome-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.welcome-btn {
+  padding: 8px 16px;
+  border-radius: var(--radius);
+  border: none;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.welcome-btn-primary {
+  background: var(--accent);
+  color: #fff;
+}
+.welcome-btn-secondary {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border-light);
+}
+.welcome-dismiss {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 16px;
+  cursor: pointer;
+  padding: 4px;
+  line-height: 1;
+}
+
 .site-footer {
   text-align: center;
   padding: 32px 24px;
@@ -1027,6 +1085,16 @@ body {
 
 /* ── Responsive ────────────────────────────────────── */
 @media (max-width: 768px) {
+  .welcome-inner {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 14px 16px 14px 16px;
+    gap: 10px;
+  }
+  .welcome-actions { flex-direction: column; }
+  .welcome-btn { text-align: center; }
+  .welcome-dismiss { top: 6px; right: 6px; }
+
   .header-inner {
     flex-wrap: wrap;
     height: auto;
