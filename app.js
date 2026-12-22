@@ -1154,6 +1154,9 @@ document.getElementById('notifyModal').addEventListener('click', (e) => {
 });
 
 if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.getRegistrations().then(regs => {
+    regs.forEach(r => r.update());
+  });
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 updateNotifyBtn();
