@@ -5,6 +5,7 @@ const CORS_HEADERS = {
 };
 
 const BSD_BASE = 'https://sports.bzzoiro.com/api/v2';
+const SHEET_ID = '1bVZCJROYXizZ2KNMu8QSSzBMef2NlxYkwlKRmkixEaM';
 
 const FLASHSCORE_CLUBS = new Set([
   'Airdrie', 'Clyde', 'Cove Rangers', 'Dumbarton', 'Dunfermline', 'East Kilbride',
@@ -53,6 +54,21 @@ export default {
   },
 
   async scheduled(event, env, ctx) {
+    const now = new Date();
+    const ukStr = now.toLocaleString('en-US', { timeZone: 'Europe/London', hour12: false });
+    const uk = new Date(ukStr);
+    const day = uk.getDay();
+    const hours = uk.getHours();
+    const minutes = uk.getMinutes();
+
+    if (day === 2 && hours === 9 && minutes < 5) {
+      ctx.waitUntil(sendGwSummary(env));
+      return;
+    }
+    if (day === 2 && hours === 17 && minutes >= 28 && minutes <= 32) {
+      ctx.waitUntil(sendTransferReminder(env));
+      return;
+    }
     ctx.waitUntil(runLiveScorer(env));
   },
 };
@@ -570,6 +586,128 @@ function derToRaw(derSig) {
   raw.set(r, 32 - r.length);
   raw.set(s, 64 - s.length);
   return raw;
+}
+
+// ─── Google Sheets helper ───
+
+async function fetchSheetData(sheetName) {
+  const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(sheetName)}`;
+  const resp = await fetch(url);
+  if (!resp.ok) throw new Error('Sheet fetch failed: ' + resp.status);
+  const text = await resp.text();
+  const match = text.match(/google\.visualization\.Query\.setResponse\(([\s\S]*?)\);?$/);
+  if (!match) throw new Error('Bad sheet response');
+  return JSON.parse(match[1]).table;
+}
+
+function sheetCellVal(cell) {
+  return cell ? (cell.v ?? '') : '';
+}
+
+// ─── Tuesday 9am: GW summary notification ───
+
+async function sendGwSummary(env) {
+  try {
+    const table = await fetchSheetData('Table');
+    const standings = table.rows.map(r => {
+      const c = r.c.map(sheetCellVal);
+      return { pos: c[0], club: String(c[1]).trim(), pts: Number(c[9]) || 0, gd: Number(c[8]) || 0, pl: Number(c[2]) || 0 };
+    });
+
+    const latestGw = standings[0]?.pl || 0;
+
+    let matches = [];
+    if (latestGw > 0) {
+      try {
+        const weekData = await fetchSheetData('Wk ' + latestGw);
+        const teamNames = new Set(standings.map(s => s.club));
+        for (const row of weekData.rows) {
+          const c = row.c.map(sheetCellVal);
+          const col0 = String(c[0]).trim();
+          const col4 = String(c[4]).trim();
+          if (col0 && col4 && teamNames.has(col0) && teamNames.has(col4)) {
+            matches.push({ home: col0, hScore: Number(c[1]), away: col4, aScore: Number(c[3]) });
+          }
+        }
+      } catch (e) { /* week sheet not found */ }
+    }
+
+    const list = await env.PUSH_SUBS.list({ prefix: 'sub:' });
+    let sent = 0;
+
+    for (const key of list.keys) {
+      const val = await env.PUSH_SUBS.get(key.name, 'json');
+      if (!val || !val.subscription) continue;
+
+      const teamName = val.team;
+      const row = standings.find(s => s.club === teamName);
+      if (!row) continue;
+
+      const match = matches.find(m => m.home === teamName || m.away === teamName);
+      let resultLine = '';
+      if (match) {
+        const isHome = match.home === teamName;
+        const myScore = isHome ? match.hScore : match.aScore;
+        const theirScore = isHome ? match.aScore : match.hScore;
+        const opponent = isHome ? match.away : match.home;
+        const result = myScore > theirScore ? 'won' : myScore < theirScore ? 'lost' : 'drew';
+        resultLine = `GW${latestGw}: You ${result} ${myScore}-${theirScore} vs ${opponent}. `;
+      }
+
+      const posOrdinal = ordinal(Number(row.pos));
+      const body = `${resultLine}You're ${posOrdinal} with ${row.pts}pts (GD ${row.gd > 0 ? '+' : ''}${row.gd}).`;
+
+      try {
+        const resp = await sendPush(val.subscription, JSON.stringify({
+          title: `📊 GW${latestGw} Wrapped`,
+          body,
+          tag: `gw-summary-${latestGw}`,
+          url: 'https://bigbeefan.github.io/rff-website/#table',
+        }), env);
+        if (resp.status === 201 || resp.status === 200) sent++;
+        if (resp.status === 410 || resp.status === 404) await env.PUSH_SUBS.delete(key.name);
+      } catch (e) { /* skip */ }
+    }
+
+    console.log(`GW summary sent to ${sent} subscribers`);
+  } catch (e) {
+    console.error('GW summary error:', e.message);
+  }
+}
+
+function ordinal(n) {
+  const s = ['th', 'st', 'nd', 'rd'];
+  const v = n % 100;
+  return n + (s[(v - 20) % 10] || s[v] || s[0]);
+}
+
+// ─── Tuesday 5:30pm: Transfer reminder ───
+
+async function sendTransferReminder(env) {
+  try {
+    const list = await env.PUSH_SUBS.list({ prefix: 'sub:' });
+    let sent = 0;
+
+    for (const key of list.keys) {
+      const val = await env.PUSH_SUBS.get(key.name, 'json');
+      if (!val || !val.subscription) continue;
+
+      try {
+        const resp = await sendPush(val.subscription, JSON.stringify({
+          title: '🔄 Transfer Window Opening',
+          body: 'The transfer window opens in 30 minutes! Get your transfers ready.',
+          tag: 'transfer-window',
+          url: 'https://bigbeefan.github.io/rff-website/#squads',
+        }), env);
+        if (resp.status === 201 || resp.status === 200) sent++;
+        if (resp.status === 410 || resp.status === 404) await env.PUSH_SUBS.delete(key.name);
+      } catch (e) { /* skip */ }
+    }
+
+    console.log(`Transfer reminder sent to ${sent} subscribers`);
+  } catch (e) {
+    console.error('Transfer reminder error:', e.message);
+  }
 }
 
 function json(data, status = 200) {
