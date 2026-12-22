@@ -1018,6 +1018,42 @@ async function unsubscribeFromPush() {
   updateNotifyBtn();
 }
 
+function openNotifDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open('rff-notifications', 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains('history')) {
+        db.createObjectStore('history', { keyPath: 'id', autoIncrement: true });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function getNotificationHistory(limit = 5) {
+  try {
+    const db = await openNotifDB();
+    const tx = db.transaction('history', 'readonly');
+    const store = tx.objectStore('history');
+    const all = await new Promise(r => { const req = store.getAll(); req.onsuccess = () => r(req.result); });
+    db.close();
+    return all.sort((a, b) => b.timestamp - a.timestamp).slice(0, limit);
+  } catch (e) { return []; }
+}
+
+function timeAgo(ts) {
+  const diff = Date.now() - ts;
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  return `${days}d ago`;
+}
+
 function renderNotifyModal() {
   const content = document.getElementById('notifyContent');
   const current = getSubscribedTeam();
@@ -1029,13 +1065,29 @@ function renderNotifyModal() {
         <span>Subscribed to <strong>${esc(current)}</strong></span>
       </div>
       <button class="notify-unsub-btn" id="notifyUnsub">Unsubscribe</button>
+      <div class="notif-history" id="notifHistory"><p class="notify-hint">Loading notifications…</p></div>
       <p class="notify-hint">Or pick a different team:</p>
       <div class="notify-teams" id="notifyTeams"></div>`;
   } else {
     content.innerHTML = `
+      <div class="notif-history" id="notifHistory"><p class="notify-hint">Loading notifications…</p></div>
       <p class="notify-hint">Pick your team:</p>
       <div class="notify-teams" id="notifyTeams"></div>`;
   }
+
+  getNotificationHistory(5).then(notifs => {
+    const el = document.getElementById('notifHistory');
+    if (!el) return;
+    if (notifs.length === 0) {
+      el.innerHTML = '<p class="notify-hint">No notifications yet.</p>';
+    } else {
+      el.innerHTML = `<h4 class="notif-history-title">Recent Notifications</h4>` +
+        notifs.map(n => `<div class="notif-history-item">
+          <div class="notif-history-body">${esc(n.body)}</div>
+          <div class="notif-history-time">${timeAgo(n.timestamp)}</div>
+        </div>`).join('');
+    }
+  });
 
   const grid = document.getElementById('notifyTeams');
   const teams = getTeamList();
