@@ -9,5 +9,9 @@ id = "0dcd943109894b2da6969400bd198a21"
 [vars]
 VAPID_PUBLIC_KEY = "BHdSINFSt3Du_7BnTQabp9EWxBn1gwH7PMmWTOgElEr6wq3r7vOUf5B7sPkSmooUiNEpW-q-4FsSTY_H8dawVEY"
 
-# Set the private key as a secret (not stored in this file):
+# Secrets (not stored in this file):
 # npx wrangler secret put VAPID_PRIVATE_KEY
+# npx wrangler secret put BSD_TOKEN
+
+[triggers]
+crons = ["* * * * *"]

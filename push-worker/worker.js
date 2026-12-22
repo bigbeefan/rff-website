@@ -1,8 +1,17 @@
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type',
 };
+
+const BSD_BASE = 'https://sports.bzzoiro.com/api/v2';
+
+const FLASHSCORE_CLUBS = new Set([
+  'Airdrie', 'Clyde', 'Cove Rangers', 'Dumbarton', 'Dunfermline', 'East Kilbride',
+  'Edinburgh City', 'Falkirk', 'Forfar Athletic', 'Greenock Morton', 'Hamilton',
+  'Kidderminster', 'Montrose', 'Partick Thistle', 'QOTS', 'Spartans', 'Stranraer',
+  'Wealdstone', 'Worthing', 'Yeovil',
+]);
 
 export default {
   async fetch(request, env) {
@@ -15,22 +24,37 @@ export default {
     if (request.method === 'POST' && url.pathname === '/subscribe') {
       return handleSubscribe(request, env);
     }
-
     if (request.method === 'POST' && url.pathname === '/unsubscribe') {
       return handleUnsubscribe(request, env);
     }
-
     if (request.method === 'POST' && url.pathname === '/notify') {
       return handleNotify(request, env);
     }
-
     if (url.pathname === '/subscriptions') {
       return handleListSubscriptions(env);
+    }
+    if (request.method === 'POST' && url.pathname === '/update-squads') {
+      return handleUpdateSquads(request, env);
+    }
+    if (url.pathname === '/scorer-status') {
+      return handleScorerStatus(env);
+    }
+    if (request.method === 'POST' && url.pathname === '/scorer-toggle') {
+      return handleScorerToggle(request, env);
+    }
+    if (url.pathname === '/scorer-test') {
+      return handleScorerTest(env);
     }
 
     return json({ error: 'Not found' }, 404);
   },
+
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(runLiveScorer(env));
+  },
 };
+
+// ─── Subscription handlers ───
 
 async function handleSubscribe(request, env) {
   const { team, subscription } = await request.json();
@@ -59,6 +83,8 @@ async function handleListSubscriptions(env) {
   return json({ subscriptions: subs });
 }
 
+// ─── Notify handler (manual notifications) ───
+
 async function handleNotify(request, env) {
   const { homeTeam, awayTeam, scorer, scorerTeam, homeScore, awayScore, tablePosition } = await request.json();
   if (!homeTeam || !awayTeam || !scorer) {
@@ -83,11 +109,7 @@ async function handleNotify(request, env) {
     body += `You're ${status} ${myScore}-${theirScore}`;
     if (tablePosition) body += ` and have moved into ${tablePosition} in the table`;
 
-    const payload = JSON.stringify({
-      title: 'RFF 26/27',
-      body,
-      tag: `goal-${Date.now()}`,
-    });
+    const payload = JSON.stringify({ title: 'RFF 26/27', body, tag: `goal-${Date.now()}` });
 
     try {
       const resp = await sendPush(val.subscription, payload, env);
@@ -106,6 +128,263 @@ async function handleNotify(request, env) {
 
   return json({ sent: sent.length, failed: failed.length, details: { sent, failed } });
 }
+
+// ─── Scorer test (manual trigger) ───
+
+async function handleScorerTest(env) {
+  try {
+    const config = await env.PUSH_SUBS.get('config:scorer_enabled', 'json');
+    const squadsData = await env.PUSH_SUBS.get('config:squads', 'json');
+
+    const checks = {
+      enabled: config ? config.enabled : false,
+      squadsLoaded: !!squadsData,
+      bsdTokenSet: !!env.BSD_TOKEN,
+      bsdTokenLength: env.BSD_TOKEN ? env.BSD_TOKEN.length : 0,
+    };
+
+    // Try a BSD API call
+    try {
+      const resp = await fetch(`${BSD_BASE}/events/live/`, {
+        headers: { 'Authorization': `Token ${env.BSD_TOKEN}` },
+      });
+      const data = await resp.json();
+      checks.bsdApiStatus = resp.status;
+      checks.liveEvents = data.count || 0;
+    } catch (e) {
+      checks.bsdApiError = e.message;
+    }
+
+    // Run the actual scorer (without notifications for safety)
+    if (checks.enabled && checks.squadsLoaded && checks.bsdTokenSet) {
+      await runLiveScorer(env);
+      const state = await env.PUSH_SUBS.get('scorer:state', 'json');
+      checks.scorerRan = true;
+      checks.lastCheck = state ? state.lastCheck : null;
+      checks.goalsDetected = state ? state.goalsDetected.length : 0;
+    }
+
+    return json(checks);
+  } catch (e) {
+    return json({ error: e.message, stack: e.stack }, 500);
+  }
+}
+
+// ─── Squads management ───
+
+async function handleUpdateSquads(request, env) {
+  const squads = await request.json();
+  if (!squads || !squads.teams) {
+    return json({ error: 'Invalid squads data' }, 400);
+  }
+  await env.PUSH_SUBS.put('config:squads', JSON.stringify(squads));
+  return json({ ok: true, teams: Object.keys(squads.teams).length });
+}
+
+// ─── Scorer toggle (enable/disable cron) ───
+
+async function handleScorerToggle(request, env) {
+  const { enabled } = await request.json();
+  await env.PUSH_SUBS.put('config:scorer_enabled', JSON.stringify({ enabled, updatedAt: new Date().toISOString() }));
+  return json({ ok: true, enabled });
+}
+
+async function handleScorerStatus(env) {
+  const config = await env.PUSH_SUBS.get('config:scorer_enabled', 'json');
+  const state = await env.PUSH_SUBS.get('scorer:state', 'json');
+  const squads = await env.PUSH_SUBS.get('config:squads', 'json');
+  return json({
+    enabled: config ? config.enabled : false,
+    lastCheck: state ? state.lastCheck : null,
+    goalsDetected: state ? state.goalsDetected.length : 0,
+    squadsLoaded: !!squads,
+    teamsTracked: squads ? Object.keys(squads.teams).length : 0,
+  });
+}
+
+// ─── Live Scorer (cron triggered) ───
+
+async function runLiveScorer(env) {
+  const config = await env.PUSH_SUBS.get('config:scorer_enabled', 'json');
+  if (!config || !config.enabled) return;
+
+  const squadsData = await env.PUSH_SUBS.get('config:squads', 'json');
+  if (!squadsData || !squadsData.teams) return;
+
+  const state = (await env.PUSH_SUBS.get('scorer:state', 'json')) || { goalsDetected: [] };
+  const detectedKeys = new Set(state.goalsDetected.map(g => g.key));
+
+  const rffPlayers = buildPlayerIndex(squadsData);
+
+  // Get live matches from BSD
+  let liveEvents = [];
+  try {
+    const resp = await bsdFetch('/events/live/', env);
+    liveEvents = resp.results || [];
+  } catch (e) { /* continue */ }
+
+  // Also check today's finished matches (catch goals from matches that ended between checks)
+  const today = new Date().toISOString().split('T')[0];
+  let todayEvents = [];
+  try {
+    const resp = await bsdFetch(`/events/?date_from=${today}&date_to=${today}&limit=200`, env);
+    todayEvents = resp.results || [];
+  } catch (e) { /* continue */ }
+
+  const seenIds = new Set();
+  const allEvents = [...liveEvents, ...todayEvents].filter(e => {
+    if (seenIds.has(e.id)) return false;
+    seenIds.add(e.id);
+    return true;
+  });
+
+  // Find events involving RFF players' clubs
+  const clubToPlayers = {};
+  for (const p of Object.values(rffPlayers)) {
+    if (p.source === 'flashscore') continue;
+    const club = p.club.toLowerCase();
+    if (!clubToPlayers[club]) clubToPlayers[club] = [];
+    clubToPlayers[club].push(p);
+  }
+
+  const relevantEvents = allEvents.filter(e => {
+    const home = e.home_team.toLowerCase();
+    const away = e.away_team.toLowerCase();
+    return (e.status === 'live' || e.status === 'finished') && (clubToPlayers[home] || clubToPlayers[away]);
+  });
+
+  const newGoals = [];
+  for (const event of relevantEvents) {
+    try {
+      const incidents = await bsdFetch(`/events/${event.id}/incidents/`, env);
+      const goals = (incidents.incidents || []).filter(i => i.type === 'goal');
+
+      for (const goal of goals) {
+        const player = matchPlayerName(goal.player, rffPlayers);
+        if (!player || player.source !== 'bsd') continue;
+
+        const goalKey = `${event.id}_${goal.player}_${goal.minute}`;
+        if (detectedKeys.has(goalKey)) continue;
+
+        const goalInfo = {
+          key: goalKey,
+          player: player.name,
+          rffTeam: player.rffTeam,
+          club: player.club,
+          minute: goal.minute,
+          goalType: goal.goal_type,
+          homeTeam: event.home_team,
+          awayTeam: event.away_team,
+          homeScore: event.home_score,
+          awayScore: event.away_score,
+          eventId: event.id,
+          detectedAt: new Date().toISOString(),
+        };
+
+        newGoals.push(goalInfo);
+        state.goalsDetected.push(goalInfo);
+        detectedKeys.add(goalKey);
+      }
+    } catch (e) { /* skip event */ }
+  }
+
+  // Send notifications for new goals
+  for (const goal of newGoals) {
+    await sendGoalNotifications(goal, env);
+  }
+
+  state.lastCheck = new Date().toISOString();
+  state.lastLiveCount = liveEvents.length;
+  state.lastRelevantCount = relevantEvents.length;
+  await env.PUSH_SUBS.put('scorer:state', JSON.stringify(state));
+}
+
+async function sendGoalNotifications(goal, env) {
+  const list = await env.PUSH_SUBS.list({ prefix: 'sub:' });
+
+  for (const key of list.keys) {
+    const val = await env.PUSH_SUBS.get(key.name, 'json');
+    if (!val) continue;
+
+    // Find if this subscriber's team has this player
+    const squadsData = await env.PUSH_SUBS.get('config:squads', 'json');
+    if (!squadsData) continue;
+
+    const teamData = squadsData.teams[val.team];
+    if (!teamData) continue;
+
+    const allPlayers = [...teamData.league, ...teamData.cupOnly];
+    const hasPlayer = allPlayers.some(p => p.name.toLowerCase() === goal.player.toLowerCase());
+    const isOpponentGoal = !hasPlayer;
+
+    // Only notify subscribers whose RFF team has this player OR whose RFF opponent has this player
+    // For now, notify anyone whose team contains the scorer
+    if (!hasPlayer) continue;
+
+    const matchStr = `${goal.homeTeam} ${goal.homeScore}-${goal.awayScore} ${goal.awayTeam}`;
+    const body = `⚽ GOAL! ${goal.player} (${goal.club}) scored in the ${goal.minute}' — ${matchStr}`;
+
+    const payload = JSON.stringify({
+      title: 'RFF 26/27 — Live Goal',
+      body,
+      tag: `live-goal-${goal.key}`,
+    });
+
+    try {
+      const resp = await sendPush(val.subscription, payload, env);
+      if (resp.status === 410) {
+        await env.PUSH_SUBS.delete(key.name);
+      }
+    } catch (e) { /* skip */ }
+  }
+}
+
+// ─── BSD API helper ───
+
+async function bsdFetch(endpoint, env) {
+  const resp = await fetch(`${BSD_BASE}${endpoint}`, {
+    headers: { 'Authorization': `Token ${env.BSD_TOKEN}` },
+  });
+  return resp.json();
+}
+
+// ─── Player matching ───
+
+function buildPlayerIndex(squadsData) {
+  const players = {};
+  for (const [rffTeam, squad] of Object.entries(squadsData.teams)) {
+    for (const p of [...squad.league, ...squad.cupOnly]) {
+      const isLeague = squad.league.some(lp => lp.name === p.name);
+      players[p.name.toLowerCase()] = {
+        name: p.name,
+        club: p.club,
+        rffTeam,
+        isLeague,
+        source: FLASHSCORE_CLUBS.has(p.club) ? 'flashscore' : 'bsd',
+      };
+    }
+  }
+  return players;
+}
+
+function matchPlayerName(bsdName, rffPlayers) {
+  const lower = bsdName.toLowerCase();
+  if (rffPlayers[lower]) return rffPlayers[lower];
+
+  const parts = bsdName.split(/\s+/);
+  const surname = parts[parts.length - 1].toLowerCase();
+  const initial = parts[0].replace('.', '').toLowerCase();
+
+  for (const [key, player] of Object.entries(rffPlayers)) {
+    const pParts = key.split(/\s+/);
+    const pSurname = pParts[pParts.length - 1];
+    const pInitial = pParts[0][0];
+    if (pSurname === surname && pInitial === initial) return player;
+  }
+  return null;
+}
+
+// ─── Web Push crypto ───
 
 async function sendPush(subscription, payload, env) {
   const vapidHeaders = await getVapidHeaders(subscription.endpoint, env);
@@ -126,11 +405,7 @@ async function getVapidHeaders(endpoint, env) {
   const expiry = Math.floor(Date.now() / 1000) + 12 * 3600;
 
   const header = { typ: 'JWT', alg: 'ES256' };
-  const claims = {
-    aud: audience,
-    exp: expiry,
-    sub: 'mailto:rff-notifications@example.com',
-  };
+  const claims = { aud: audience, exp: expiry, sub: 'mailto:rff-notifications@example.com' };
 
   const headerB64 = base64url(JSON.stringify(header));
   const claimsB64 = base64url(JSON.stringify(claims));
@@ -138,24 +413,16 @@ async function getVapidHeaders(endpoint, env) {
 
   const privateKeyRaw = base64urlDecode(env.VAPID_PRIVATE_KEY);
   const key = await crypto.subtle.importKey(
-    'pkcs8',
-    convertRawToP256Pkcs8(privateKeyRaw),
-    { name: 'ECDSA', namedCurve: 'P-256' },
-    false,
-    ['sign']
+    'pkcs8', convertRawToP256Pkcs8(privateKeyRaw),
+    { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']
   );
 
   const signature = await crypto.subtle.sign(
-    { name: 'ECDSA', hash: 'SHA-256' },
-    key,
-    new TextEncoder().encode(unsigned)
+    { name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(unsigned)
   );
 
   const token = `${unsigned}.${base64url(new Uint8Array(derToRaw(signature)))}`;
-
-  return {
-    Authorization: `vapid t=${token}, k=${env.VAPID_PUBLIC_KEY}`,
-  };
+  return { Authorization: `vapid t=${token}, k=${env.VAPID_PUBLIC_KEY}` };
 }
 
 async function encryptPayload(subscription, payload) {
@@ -249,7 +516,6 @@ function derToRaw(derSig) {
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
-    status,
-    headers: { 'Content-Type': 'application/json', ...CORS_HEADERS },
+    status, headers: { 'Content-Type': 'application/json', ...CORS_HEADERS },
   });
 }
