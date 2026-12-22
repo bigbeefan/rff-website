@@ -417,9 +417,11 @@ async function fetchAllData() {
   // Parse squads — prefer latest week (has current transfers) over Draft Squads
   if (latestWeekData) {
     DATA.squads = parseSquadsFromWeek(latestWeekData, expandedTeamSet);
+    populateSquadTeamSelect();
     renderSquads();
   } else if (squadsResult) {
     DATA.squads = parseSquads(squadsResult);
+    populateSquadTeamSelect();
     renderSquads();
   }
 
@@ -629,12 +631,22 @@ function renderGwSelector() {
   });
 }
 
-function renderSquads(filter = '') {
+function populateSquadTeamSelect() {
+  const sel = document.getElementById('squadTeamSelect');
+  if (DATA.squads.length === 0) return;
+  sel.innerHTML = `<option value="all">All Teams</option>` +
+    DATA.squads.map(s => `<option value="${esc(s.team)}">${esc(s.team)}</option>`).join('');
+}
+
+function renderSquads(filter = '', team = '') {
   const grid = document.getElementById('squadsGrid');
   if (DATA.squads.length === 0) return;
   const q = filter.toLowerCase().trim();
+  const selectedTeam = team || document.getElementById('squadTeamSelect').value;
 
-  grid.innerHTML = DATA.squads.map(s => {
+  const squads = selectedTeam === 'all' ? DATA.squads : DATA.squads.filter(s => s.team === selectedTeam);
+
+  grid.innerHTML = squads.map(s => {
     const matchingPlayers = q ? s.players.filter(p => p.name.toLowerCase().includes(q)) : [];
     const hasMatch = !q || matchingPlayers.length > 0;
 
@@ -660,6 +672,10 @@ function renderSquads(filter = '') {
 
 document.getElementById('squadSearch').addEventListener('input', e => {
   renderSquads(e.target.value);
+});
+
+document.getElementById('squadTeamSelect').addEventListener('change', () => {
+  renderSquads(document.getElementById('squadSearch').value);
 });
 
 function renderCup() {
