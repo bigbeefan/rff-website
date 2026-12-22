@@ -908,10 +908,15 @@ function switchView(viewName) {
   document.querySelector(`[data-view="${viewName}"]`).classList.add('active');
 }
 
+document.getElementById('burgerBtn').addEventListener('click', () => {
+  document.getElementById('mainNav').classList.toggle('open');
+});
+
 document.getElementById('mainNav').addEventListener('click', e => {
   const btn = e.target.closest('.nav-btn');
   if (!btn) return;
   switchView(btn.dataset.view);
+  document.getElementById('mainNav').classList.remove('open');
 });
 
 document.getElementById('content').addEventListener('click', e => {
