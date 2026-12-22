@@ -644,11 +644,19 @@ function renderSquads(filter = '', team = '') {
   const q = filter.toLowerCase().trim();
   const selectedTeam = team || document.getElementById('squadTeamSelect').value;
 
-  const squads = selectedTeam === 'all' ? DATA.squads : DATA.squads.filter(s => s.team === selectedTeam);
+  let squads = selectedTeam === 'all' ? DATA.squads : DATA.squads.filter(s => s.team === selectedTeam);
+
+  if (q) {
+    squads = squads.filter(s =>
+      s.team.toLowerCase().includes(q) ||
+      s.players.some(p => p.name.toLowerCase().includes(q))
+    );
+  }
 
   grid.innerHTML = squads.map(s => {
     const matchingPlayers = q ? s.players.filter(p => p.name.toLowerCase().includes(q)) : [];
-    const hasMatch = !q || matchingPlayers.length > 0;
+    const teamMatch = q && s.team.toLowerCase().includes(q);
+    const hasMatch = !q || teamMatch || matchingPlayers.length > 0;
 
     const playersHtml = s.players.map((p, i) => {
       const isCup = p.pos ? p.pos > 5 : (p.round ? p.round > 5 : i >= 5);

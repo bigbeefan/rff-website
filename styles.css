@@ -518,12 +518,12 @@ body {
 /* ── Squads ────────────────────────────────────────── */
 .squad-controls {
   display: flex;
+  flex-direction: column;
   gap: 10px;
   margin-bottom: 16px;
-  align-items: center;
 }
 
-.squad-controls .gw-select { flex-shrink: 0; }
+.squad-controls .gw-select { max-width: 100%; }
 
 .squad-search {
   width: 100%;
