@@ -616,18 +616,16 @@ function renderGwSelector() {
   const weeks = Object.keys(DATA.fixtures).map(Number).sort((a, b) => a - b);
   if (weeks.length === 0) return;
 
-  sel.innerHTML = weeks.map(w => {
-    const isUpcoming = DATA.fixtures[w] && DATA.fixtures[w][0] && DATA.fixtures[w][0].upcoming;
-    return `<button class="gw-btn${w === currentGw ? ' active' : ''}${isUpcoming ? ' gw-future' : ''}" data-gw="${w}">GW ${w}</button>`;
-  }).join('');
+  sel.innerHTML = `<select class="gw-select" id="gwSelect">` +
+    weeks.map(w => {
+      const isUpcoming = DATA.fixtures[w] && DATA.fixtures[w][0] && DATA.fixtures[w][0].upcoming;
+      const label = isUpcoming ? `GW ${w} (upcoming)` : `GW ${w}`;
+      return `<option value="${w}"${w === currentGw ? ' selected' : ''}>${label}</option>`;
+    }).join('') + `</select>`;
 
-  sel.querySelectorAll('.gw-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      currentGw = Number(btn.dataset.gw);
-      sel.querySelectorAll('.gw-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      renderFixtures(currentGw);
-    });
+  document.getElementById('gwSelect').addEventListener('change', e => {
+    currentGw = Number(e.target.value);
+    renderFixtures(currentGw);
   });
 }
 
