@@ -510,9 +510,9 @@ function renderTable() {
         <span class="team-name team-link" data-team="${esc(t.club)}">${esc(t.club)}</span>
       </div></td>
       <td class="stat-cell">${t.pl}</td>
-      <td class="stat-cell">${t.w}</td>
-      <td class="stat-cell">${t.d}</td>
-      <td class="stat-cell">${t.l}</td>
+      <td class="stat-cell hide-mobile">${t.w}</td>
+      <td class="stat-cell hide-mobile">${t.d}</td>
+      <td class="stat-cell hide-mobile">${t.l}</td>
       <td class="stat-cell hide-mobile">${t.f}</td>
       <td class="stat-cell hide-mobile">${t.a}</td>
       <td class="stat-cell ${gdClass}">${gdStr}</td>
