@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#0d1117"/>
+  <rect x="16" y="16" width="480" height="480" rx="80" fill="none" stroke="#3fb950" stroke-width="4" opacity=".4"/>
+  <circle cx="256" cy="190" r="90" fill="none" stroke="#3fb950" stroke-width="8"/>
+  <path d="M256 100 L276 148 L328 148 L286 180 L302 228 L256 200 L210 228 L226 180 L184 148 L236 148 Z" fill="#3fb950" opacity=".25"/>
+  <!-- Pentagon pattern on ball -->
+  <path d="M256 130 L272 155 L265 175 L247 175 L240 155 Z" fill="#3fb950" opacity=".6"/>
+  <path d="M200 170 L220 162 L228 180 L218 195 L198 190 Z" fill="#3fb950" opacity=".35"/>
+  <path d="M312 170 L292 162 L284 180 L294 195 L314 190 Z" fill="#3fb950" opacity=".35"/>
+  <path d="M228 215 L245 200 L267 200 L284 215 L270 232 L242 232 Z" fill="#3fb950" opacity=".35"/>
+  <text x="256" y="360" text-anchor="middle" font-family="'Space Grotesk','Inter',sans-serif" font-weight="700" font-size="120" fill="#e6edf3" letter-spacing="-2">RFF</text>
+  <text x="256" y="420" text-anchor="middle" font-family="'Inter',sans-serif" font-weight="600" font-size="40" fill="#3fb950">26/27</text>
+</svg>

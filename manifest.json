@@ -1,0 +1,31 @@
+{
+  "name": "RFF 26/27 — Real Fantasy Football",
+  "short_name": "RFF 26/27",
+  "description": "Live league table, fixtures, squads and goal notifications for RFF 26/27",
+  "start_url": "/rff-website/",
+  "scope": "/rff-website/",
+  "display": "standalone",
+  "background_color": "#0d1117",
+  "theme_color": "#0d1117",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
