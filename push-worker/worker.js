@@ -45,6 +45,9 @@ export default {
     if (url.pathname === '/scorer-test') {
       return handleScorerTest(env);
     }
+    if (url.pathname === '/live-scores') {
+      return handleLiveScores(env);
+    }
 
     return json({ error: 'Not found' }, 404);
   },
@@ -202,6 +205,14 @@ async function handleScorerStatus(env) {
   });
 }
 
+// ─── Live Scores endpoint (polled by app) ───
+
+async function handleLiveScores(env) {
+  const liveData = await env.PUSH_SUBS.get('live:scores', 'json');
+  if (!liveData) return json({ active: false, lastCheck: null, matches: {}, goals: [] });
+  return json(liveData);
+}
+
 // ─── Live Scorer (cron triggered) ───
 
 async function runLiveScorer(env) {
@@ -223,7 +234,7 @@ async function runLiveScorer(env) {
     liveEvents = resp.results || [];
   } catch (e) { /* continue */ }
 
-  // Also check today's finished matches (catch goals from matches that ended between checks)
+  // Also check today's finished matches
   const today = new Date().toISOString().split('T')[0];
   let todayEvents = [];
   try {
@@ -238,7 +249,7 @@ async function runLiveScorer(env) {
     return true;
   });
 
-  // Find events involving RFF players' clubs
+  // Build club-to-players index
   const clubToPlayers = {};
   for (const p of Object.values(rffPlayers)) {
     if (p.source === 'flashscore') continue;
@@ -253,7 +264,10 @@ async function runLiveScorer(env) {
     return (e.status === 'live' || e.status === 'finished') && (clubToPlayers[home] || clubToPlayers[away]);
   });
 
+  // Build live match + goal data for the app
+  const liveMatches = {};
   const newGoals = [];
+
   for (const event of relevantEvents) {
     try {
       const incidents = await bsdFetch(`/events/${event.id}/incidents/`, env);
@@ -263,6 +277,29 @@ async function runLiveScorer(env) {
         const player = matchPlayerName(goal.player, rffPlayers);
         if (!player || player.source !== 'bsd') continue;
 
+        // Track in live match data
+        if (!liveMatches[player.rffTeam]) {
+          liveMatches[player.rffTeam] = { goals: [], totalGoals: 0 };
+        }
+        const existing = liveMatches[player.rffTeam].goals.find(
+          g => g.player === player.name && g.minute === goal.minute && g.eventId === event.id
+        );
+        if (!existing) {
+          liveMatches[player.rffTeam].goals.push({
+            player: player.name,
+            club: player.club,
+            minute: goal.minute,
+            goalType: goal.goal_type,
+            isLeague: player.isLeague,
+            match: `${event.home_team} ${event.home_score}-${event.away_score} ${event.away_team}`,
+            eventId: event.id,
+            matchStatus: event.status,
+            matchMinute: event.current_minute || null,
+          });
+          liveMatches[player.rffTeam].totalGoals++;
+        }
+
+        // Track for notifications (deduplicate)
         const goalKey = `${event.id}_${goal.player}_${goal.minute}`;
         if (detectedKeys.has(goalKey)) continue;
 
@@ -292,6 +329,27 @@ async function runLiveScorer(env) {
   for (const goal of newGoals) {
     await sendGoalNotifications(goal, env);
   }
+
+  // Build live scores data for the app to consume
+  const hasLiveMatches = liveEvents.some(e => {
+    const home = e.home_team.toLowerCase();
+    const away = e.away_team.toLowerCase();
+    return clubToPlayers[home] || clubToPlayers[away];
+  });
+
+  const liveScores = {
+    active: hasLiveMatches,
+    lastCheck: new Date().toISOString(),
+    matches: liveMatches,
+    goals: state.goalsDetected.map(g => ({
+      player: g.player,
+      rffTeam: g.rffTeam,
+      club: g.club,
+      minute: g.minute,
+    })),
+  };
+
+  await env.PUSH_SUBS.put('live:scores', JSON.stringify(liveScores));
 
   state.lastCheck = new Date().toISOString();
   state.lastLiveCount = liveEvents.length;

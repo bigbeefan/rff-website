@@ -279,11 +279,12 @@ let liveRefreshTimer = null;
 // ── Live scoring overlay ─────────────────────────
 async function fetchLiveData() {
   try {
-    const resp = await fetch('live.json?t=' + Date.now());
+    const resp = await fetch(PUSH_API + '/live-scores?t=' + Date.now());
     if (!resp.ok) return null;
     const data = await resp.json();
-    const age = Date.now() - new Date(data.updated).getTime();
-    if (age > 2 * 60 * 60 * 1000) return null;
+    if (!data.lastCheck) return null;
+    const age = Date.now() - new Date(data.lastCheck).getTime();
+    if (age > 10 * 60 * 1000) return null;
     return data;
   } catch {
     return null;
@@ -291,15 +292,129 @@ async function fetchLiveData() {
 }
 
 function applyLiveData(live) {
-  if (!live || !live.matches) return false;
-  DATA.fixtures[live.gameweek] = live.matches;
-  currentGw = live.gameweek;
-  renderGwSelector();
-  renderFixtures(currentGw);
-  const statusEl = document.querySelector('.gameweek-label');
-  if (statusEl) {
-    statusEl.innerHTML = '<span class="live-badge"><span class="live-dot"></span>LIVE</span> Gameweek ' + live.gameweek;
+  if (!live || !live.matches || Object.keys(live.matches).length === 0) return false;
+
+  // Build goal counts per RFF team from live data
+  const liveGoalsByTeam = {};
+  for (const [rffTeam, matchData] of Object.entries(live.matches)) {
+    liveGoalsByTeam[rffTeam] = {
+      leagueGoals: matchData.goals.filter(g => g.isLeague).length,
+      allGoals: matchData.goals.length,
+      goals: matchData.goals,
+    };
   }
+
+  // Update fixture cards for current GW: overlay live goal counts
+  const matches = DATA.fixtures[currentGw];
+  if (matches) {
+    let anyLive = false;
+    for (const m of matches) {
+      const hLive = liveGoalsByTeam[m.home];
+      const aLive = liveGoalsByTeam[m.away];
+      if (hLive || aLive) {
+        anyLive = true;
+        m.live = true;
+        if (hLive) {
+          for (const g of hLive.goals) {
+            const existing = (m.homePlayers || []).find(p => p.name === g.player);
+            if (existing) {
+              if (!existing._origGoals) existing._origGoals = existing.goals;
+              existing.goals = existing._origGoals + 1;
+            } else {
+              m.homePlayers = m.homePlayers || [];
+              const alreadyAdded = m.homePlayers.find(p => p.name === g.player && p._live);
+              if (alreadyAdded) {
+                alreadyAdded.goals++;
+              } else {
+                m.homePlayers.push({ name: g.player, goals: 1, _live: true });
+              }
+            }
+          }
+          m.hScore = (m.hScore || 0) + hLive.leagueGoals;
+        }
+        if (aLive) {
+          for (const g of aLive.goals) {
+            const existing = (m.awayPlayers || []).find(p => p.name === g.player);
+            if (existing) {
+              if (!existing._origGoals) existing._origGoals = existing.goals;
+              existing.goals = existing._origGoals + 1;
+            } else {
+              m.awayPlayers = m.awayPlayers || [];
+              const alreadyAdded = m.awayPlayers.find(p => p.name === g.player && p._live);
+              if (alreadyAdded) {
+                alreadyAdded.goals++;
+              } else {
+                m.awayPlayers.push({ name: g.player, goals: 1, _live: true });
+              }
+            }
+          }
+          m.aScore = (m.aScore || 0) + aLive.leagueGoals;
+        }
+      }
+    }
+    if (anyLive) renderFixtures(currentGw);
+  }
+
+  // Update top scorers with live goals
+  if (DATA.players && DATA.players.length > 0) {
+    for (const [rffTeam, matchData] of Object.entries(live.matches)) {
+      for (const g of matchData.goals) {
+        const scorer = DATA.players.find(p => p.name === g.player && p.team === rffTeam);
+        if (scorer) {
+          if (!scorer._origTotal) scorer._origTotal = scorer.total;
+          scorer.total = scorer._origTotal + matchData.goals.filter(lg => lg.player === g.player).length;
+        }
+      }
+    }
+    DATA.players.sort((a, b) => b.total - a.total);
+    renderScorers();
+  }
+
+  // Recalculate league table with live scores
+  if (DATA.table && DATA.table.length > 0) {
+    for (const t of DATA.table) {
+      if (!t._orig) {
+        t._orig = { pts: t.pts, f: t.f, a: t.a, gd: t.gd, w: t.w, d: t.d, l: t.l, pl: t.pl };
+      } else {
+        Object.assign(t, t._orig);
+      }
+    }
+    if (matches) {
+      for (const m of matches) {
+        if (!m.live) continue;
+        const hRow = DATA.table.find(t => t.club === m.home);
+        const aRow = DATA.table.find(t => t.club === m.away);
+        const hLive = liveGoalsByTeam[m.home];
+        const aLive = liveGoalsByTeam[m.away];
+        const hGoals = hLive ? hLive.leagueGoals : 0;
+        const aGoals = aLive ? aLive.leagueGoals : 0;
+        if (hRow) {
+          hRow.f += hGoals; hRow.a += aGoals; hRow.gd = hRow.f - hRow.a;
+          if (hGoals > aGoals) { hRow.w++; hRow.pts += 3; }
+          else if (hGoals === aGoals) { hRow.d++; hRow.pts += 1; }
+          else { hRow.l++; }
+          hRow.pl++;
+        }
+        if (aRow) {
+          aRow.f += aGoals; aRow.a += hGoals; aRow.gd = aRow.f - aRow.a;
+          if (aGoals > hGoals) { aRow.w++; aRow.pts += 3; }
+          else if (aGoals === hGoals) { aRow.d++; aRow.pts += 1; }
+          else { aRow.l++; }
+          aRow.pl++;
+        }
+      }
+    }
+    DATA.table.sort((a, b) => b.pts - a.pts || b.gd - a.gd || b.f - a.f);
+    DATA.table.forEach((t, i) => t.pos = i + 1);
+    renderTable();
+  }
+
+  // Show live indicator
+  const statusEl = document.querySelector('.gameweek-label');
+  if (statusEl && live.active) {
+    statusEl.innerHTML = '<span class="live-badge"><span class="live-dot"></span>LIVE</span> Gameweek ' + currentGw;
+  }
+
   return true;
 }
 
@@ -474,12 +589,10 @@ async function fetchAllData() {
   const weekCount = Object.keys(DATA.fixtures).length;
   setStatus(`Live — ${DATA.table.length} teams, ${weekCount} gameweeks`);
 
-  // Check for live scoring overlay
+  // Start live scoring — always poll, overlay when active
   const live = await fetchLiveData();
-  if (live) {
-    applyLiveData(live);
-    startLivePolling();
-  }
+  if (live) applyLiveData(live);
+  startLivePolling();
 }
 
 function setStatus(msg) {
