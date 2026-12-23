@@ -232,6 +232,22 @@ async function handleLiveScores(env) {
 // ─── Live Scorer (cron triggered) ───
 
 async function runLiveScorer(env) {
+  // Check BSD API for matches BEFORE touching KV — saves KV reads on quiet days
+  let liveEvents = [];
+  try {
+    const resp = await bsdFetch('/events/live/', env);
+    liveEvents = resp.results || [];
+  } catch (e) { /* continue */ }
+
+  const today = new Date().toISOString().split('T')[0];
+  let todayEvents = [];
+  try {
+    const resp = await bsdFetch(`/events/?date_from=${today}&date_to=${today}&limit=200`, env);
+    todayEvents = resp.results || [];
+  } catch (e) { /* continue */ }
+
+  if (liveEvents.length === 0 && todayEvents.length === 0) return;
+
   const config = await env.PUSH_SUBS.get('config:scorer_enabled', 'json');
   if (!config || !config.enabled) return;
 
@@ -242,21 +258,6 @@ async function runLiveScorer(env) {
   const detectedKeys = new Set(state.goalsDetected.map(g => g.key));
 
   const rffPlayers = buildPlayerIndex(squadsData);
-
-  // Get live matches from BSD
-  let liveEvents = [];
-  try {
-    const resp = await bsdFetch('/events/live/', env);
-    liveEvents = resp.results || [];
-  } catch (e) { /* continue */ }
-
-  // Also check today's finished matches
-  const today = new Date().toISOString().split('T')[0];
-  let todayEvents = [];
-  try {
-    const resp = await bsdFetch(`/events/?date_from=${today}&date_to=${today}&limit=200`, env);
-    todayEvents = resp.results || [];
-  } catch (e) { /* continue */ }
 
   const seenIds = new Set();
   const allEvents = [...liveEvents, ...todayEvents].filter(e => {
