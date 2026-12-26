@@ -22,11 +22,11 @@
         {"name": "Slavi Spasov", "club": "Yeovil"},
         {"name": "Ollie Pearce", "club": "York City"},
         {"name": "Tony Watt", "club": "Partick Thistle"},
-        {"name": "Kylian Mbappe", "club": "Real Madrid"}
+        {"name": "Bruno Fernandes", "club": "Manchester United"}
       ],
       "cupOnly": [
+        {"name": "Kylian Mbappe", "club": "Real Madrid"},
         {"name": "Siyabonga Ligendza", "club": "Barrow"},
-        {"name": "Bruno Fernandes", "club": "Manchester United"},
         {"name": "Charlie McNeill", "club": "Crewe"}
       ]
     },
@@ -133,13 +133,13 @@
         {"name": "John Marquis", "club": "Woking"},
         {"name": "Dipo Akinyemi", "club": "Eastleigh"},
         {"name": "Aaron Blair", "club": "Eastleigh"},
-        {"name": "Jean-Philippe Mateta", "club": "Crystal Palace"},
+        {"name": "Kevin Nisbet", "club": "Aberdeen"},
         {"name": "Jayden Wareham", "club": "Wycombe"}
       ],
       "cupOnly": [
         {"name": "Will Grigg", "club": "FGR"},
         {"name": "Vangelis Pavlidis", "club": "Benfica"},
-        {"name": "Kevin Nisbet", "club": "Aberdeen"}
+        {"name": "Jean-Philippe Mateta", "club": "Crystal Palace"}
       ]
     },
     "AC MilAnthony": {
