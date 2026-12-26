@@ -540,7 +540,18 @@ async function fetchAllData() {
     }
   }
 
-  currentGw = latestPlayedWeek || 1;
+  // Default to current/active gameweek: if latest played week is complete, show next
+  if (latestPlayedWeek && DATA.fixtures[latestPlayedWeek]) {
+    const allPlayed = DATA.fixtures[latestPlayedWeek].every(m => m.hScore !== null);
+    const nextWeek = latestPlayedWeek + 1;
+    if (allPlayed && (DATA.fixtures[nextWeek] || DATA.fixtureList?.[nextWeek])) {
+      currentGw = nextWeek;
+    } else {
+      currentGw = latestPlayedWeek;
+    }
+  } else {
+    currentGw = latestPlayedWeek || 1;
+  }
   renderGwSelector();
   renderFixtures(currentGw);
 
@@ -746,12 +757,34 @@ function renderGwSelector() {
   const weeks = Object.keys(DATA.fixtures).map(Number).sort((a, b) => a - b);
   if (weeks.length === 0) return;
 
+  const liveWeek = currentGw;
   sel.innerHTML = `<select class="gw-select" id="gwSelect">` +
     weeks.map(w => {
       const isUpcoming = DATA.fixtures[w] && DATA.fixtures[w][0] && DATA.fixtures[w][0].upcoming;
-      const label = isUpcoming ? `GW ${w} (upcoming)` : `GW ${w}`;
+      const allPlayed = DATA.fixtures[w] && DATA.fixtures[w].every(m => m.hScore !== null);
+      let label;
+      if (w === liveWeek && !allPlayed) {
+        label = `\u25CF LIVE — GW ${w}`;
+      } else if (isUpcoming) {
+        label = `GW ${w} (upcoming)`;
+      } else {
+        label = `GW ${w}`;
+      }
       return `<option value="${w}"${w === currentGw ? ' selected' : ''}>${label}</option>`;
     }).join('') + `</select>`;
+
+  // Add live banner above dropdown for current gameweek
+  const existingBanner = document.getElementById('liveGwBanner');
+  if (existingBanner) existingBanner.remove();
+  const gw = DATA.fixtures[liveWeek];
+  const allDone = gw && gw.every(m => m.hScore !== null);
+  if (!allDone) {
+    const banner = document.createElement('div');
+    banner.id = 'liveGwBanner';
+    banner.className = 'live-gw-banner';
+    banner.innerHTML = `<span class="live-dot"></span> Gameweek ${liveWeek} is live`;
+    sel.parentNode.insertBefore(banner, sel);
+  }
 
   document.getElementById('gwSelect').addEventListener('change', e => {
     currentGw = Number(e.target.value);

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rff-v12';
+const CACHE_NAME = 'rff-v13';
 const SHELL_ASSETS = [
   '/rff-website/',
   '/rff-website/index.html',

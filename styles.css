@@ -1297,6 +1297,21 @@ body {
   box-shadow: 0 0 12px rgba(248, 81, 73, .08);
 }
 
+.live-gw-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  margin-bottom: 10px;
+  background: rgba(248, 81, 73, .08);
+  border: 1px solid rgba(248, 81, 73, .25);
+  border-radius: 10px;
+  color: #f85149;
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: .3px;
+}
+
 .live-match-badge {
   position: absolute;
   top: 8px;
