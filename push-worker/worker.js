@@ -415,8 +415,23 @@ async function runLiveScorer(env) {
   const liveMatches = {};
   const newGoals = [];
 
+  // Track scores to skip incident fetches for unchanged/scoreless matches
+  const origLastScores = JSON.stringify(state.lastScores || {});
+  const lastScores = { ...(state.lastScores || {}) };
+
   for (const event of relevantEvents) {
     try {
+      const totalGoals = (event.home_score || 0) + (event.away_score || 0);
+      const scoreKey = `${event.home_score}-${event.away_score}`;
+
+      // Skip incident fetch if match is 0-0 (no goals to find)
+      if (totalGoals === 0) continue;
+
+      // Skip if score unchanged since last check (we already have these goals)
+      if (lastScores[event.id] === scoreKey && event.status !== 'finished') continue;
+
+      lastScores[event.id] = scoreKey;
+
       const incidents = await bsdFetch(`/events/${event.id}/incidents/`, env);
       const goals = (incidents.incidents || []).filter(i => i.type === 'goal');
 
@@ -518,10 +533,15 @@ async function runLiveScorer(env) {
     await env.PUSH_SUBS.put('live:scores', JSON.stringify(liveScores));
   }
 
+  // Persist lastScores for score-change detection across cron ticks
+  state.lastScores = lastScores;
+  const scoresChanged = JSON.stringify(lastScores) !== origLastScores;
   if (newGoals.length > 0) {
     state.lastCheck = new Date().toISOString();
     state.lastLiveCount = liveEvents.length;
     state.lastRelevantCount = relevantEvents.length;
+  }
+  if (newGoals.length > 0 || scoresChanged) {
     await env.PUSH_SUBS.put('scorer:state', JSON.stringify(state));
   }
 }
