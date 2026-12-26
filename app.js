@@ -292,63 +292,83 @@ async function fetchLiveData() {
 }
 
 function applyLiveData(live) {
-  if (!live || !live.matches || Object.keys(live.matches).length === 0) return false;
+  if (!live) return false;
 
-  // Build goal counts per RFF team from live data
+  const hasGoals = live.matches && Object.keys(live.matches).length > 0;
+  const hasActiveMatches = live.activeMatches && live.activeMatches.length > 0;
+  if (!hasGoals && !hasActiveMatches) return false;
+
+  // Build goal counts per RFF team
   const liveGoalsByTeam = {};
-  for (const [rffTeam, matchData] of Object.entries(live.matches)) {
-    liveGoalsByTeam[rffTeam] = {
-      leagueGoals: matchData.goals.filter(g => g.isLeague).length,
-      allGoals: matchData.goals.length,
-      goals: matchData.goals,
-    };
+  if (hasGoals) {
+    for (const [rffTeam, matchData] of Object.entries(live.matches)) {
+      liveGoalsByTeam[rffTeam] = {
+        leagueGoals: matchData.goals.filter(g => g.isLeague).length,
+        allGoals: matchData.goals.length,
+        goals: matchData.goals,
+      };
+    }
   }
 
-  // Update fixture cards for current GW: overlay live goal counts
+  // Update fixture cards for current GW
   const matches = DATA.fixtures[currentGw];
   if (matches) {
     let anyLive = false;
     for (const m of matches) {
+      // Reset to original state before each reapply
+      if (m._origHScore !== undefined) m.hScore = m._origHScore;
+      if (m._origAScore !== undefined) m.aScore = m._origAScore;
+      for (const p of (m.homePlayers || [])) {
+        if (p._origGoals !== undefined) p.goals = p._origGoals;
+      }
+      for (const p of (m.awayPlayers || [])) {
+        if (p._origGoals !== undefined) p.goals = p._origGoals;
+      }
+      m.homePlayers = (m.homePlayers || []).filter(p => !p._live);
+      m.awayPlayers = (m.awayPlayers || []).filter(p => !p._live);
+      m.live = false;
+
       const hLive = liveGoalsByTeam[m.home];
       const aLive = liveGoalsByTeam[m.away];
+
       if (hLive || aLive) {
         anyLive = true;
         m.live = true;
+
         if (hLive) {
+          if (m._origHScore === undefined) m._origHScore = m.hScore;
+          const playerCounts = {};
           for (const g of hLive.goals) {
-            const existing = (m.homePlayers || []).find(p => p.name === g.player);
+            playerCounts[g.player] = (playerCounts[g.player] || 0) + 1;
+          }
+          for (const [player, count] of Object.entries(playerCounts)) {
+            const existing = m.homePlayers.find(p => p.name === player);
             if (existing) {
-              if (!existing._origGoals) existing._origGoals = existing.goals;
-              existing.goals = existing._origGoals + 1;
+              if (existing._origGoals === undefined) existing._origGoals = existing.goals;
+              existing.goals = existing._origGoals + count;
             } else {
-              m.homePlayers = m.homePlayers || [];
-              const alreadyAdded = m.homePlayers.find(p => p.name === g.player && p._live);
-              if (alreadyAdded) {
-                alreadyAdded.goals++;
-              } else {
-                m.homePlayers.push({ name: g.player, goals: 1, _live: true });
-              }
+              m.homePlayers.push({ name: player, goals: count, _live: true });
             }
           }
-          m.hScore = (m.hScore || 0) + hLive.leagueGoals;
+          m.hScore = (m._origHScore || 0) + hLive.leagueGoals;
         }
+
         if (aLive) {
+          if (m._origAScore === undefined) m._origAScore = m.aScore;
+          const playerCounts = {};
           for (const g of aLive.goals) {
-            const existing = (m.awayPlayers || []).find(p => p.name === g.player);
+            playerCounts[g.player] = (playerCounts[g.player] || 0) + 1;
+          }
+          for (const [player, count] of Object.entries(playerCounts)) {
+            const existing = m.awayPlayers.find(p => p.name === player);
             if (existing) {
-              if (!existing._origGoals) existing._origGoals = existing.goals;
-              existing.goals = existing._origGoals + 1;
+              if (existing._origGoals === undefined) existing._origGoals = existing.goals;
+              existing.goals = existing._origGoals + count;
             } else {
-              m.awayPlayers = m.awayPlayers || [];
-              const alreadyAdded = m.awayPlayers.find(p => p.name === g.player && p._live);
-              if (alreadyAdded) {
-                alreadyAdded.goals++;
-              } else {
-                m.awayPlayers.push({ name: g.player, goals: 1, _live: true });
-              }
+              m.awayPlayers.push({ name: player, goals: count, _live: true });
             }
           }
-          m.aScore = (m.aScore || 0) + aLive.leagueGoals;
+          m.aScore = (m._origAScore || 0) + aLive.leagueGoals;
         }
       }
     }
@@ -356,13 +376,27 @@ function applyLiveData(live) {
   }
 
   // Update top scorers with live goals
-  if (DATA.players && DATA.players.length > 0) {
+  if (DATA.players && DATA.players.length > 0 && hasGoals) {
+    for (const p of DATA.players) {
+      if (p._origTotal !== undefined) p.total = p._origTotal;
+    }
+    DATA.players = DATA.players.filter(p => !p._live);
+
     for (const [rffTeam, matchData] of Object.entries(live.matches)) {
+      const playerCounts = {};
       for (const g of matchData.goals) {
-        const scorer = DATA.players.find(p => p.name === g.player && p.team === rffTeam);
+        playerCounts[g.player] = (playerCounts[g.player] || 0) + 1;
+      }
+      for (const [player, count] of Object.entries(playerCounts)) {
+        const scorer = DATA.players.find(p => p.name === player && p.team === rffTeam);
         if (scorer) {
-          if (!scorer._origTotal) scorer._origTotal = scorer.total;
-          scorer.total = scorer._origTotal + matchData.goals.filter(lg => lg.player === g.player).length;
+          if (scorer._origTotal === undefined) scorer._origTotal = scorer.total;
+          scorer.total = scorer._origTotal + count;
+        } else {
+          DATA.players.push({
+            name: player, total: count, team: rffTeam,
+            weeklyGoals: [], _origTotal: 0, _live: true,
+          });
         }
       }
     }
@@ -371,7 +405,7 @@ function applyLiveData(live) {
   }
 
   // Recalculate league table with live scores
-  if (DATA.table && DATA.table.length > 0) {
+  if (DATA.table && DATA.table.length > 0 && hasGoals) {
     for (const t of DATA.table) {
       if (!t._orig) {
         t._orig = { pts: t.pts, f: t.f, a: t.a, gd: t.gd, w: t.w, d: t.d, l: t.l, pl: t.pl };

@@ -478,15 +478,23 @@ async function runLiveScorer(env) {
   }
 
   // Build live scores data for the app to consume
-  const hasLiveMatches = liveEvents.some(e => {
-    const home = e.home_team.toLowerCase();
-    const away = e.away_team.toLowerCase();
-    return clubToPlayers[home] || clubToPlayers[away];
-  });
+  // Use relevantEvents (not liveEvents) for active flag — liveEvents goes empty at half-time
+  const hasLiveMatches = relevantEvents.length > 0;
+
+  // Include active match info so app can show live status even before goals
+  const activeMatches = relevantEvents.map(e => ({
+    homeTeam: e.home_team,
+    awayTeam: e.away_team,
+    homeScore: e.home_score,
+    awayScore: e.away_score,
+    status: e.status,
+    minute: e.current_minute || null,
+  }));
 
   const liveScores = {
     active: hasLiveMatches,
     lastCheck: new Date().toISOString(),
+    activeMatches,
     matches: liveMatches,
     goals: state.goalsDetected.map(g => ({
       player: g.player,
@@ -496,14 +504,17 @@ async function runLiveScorer(env) {
     })),
   };
 
-  // Only write KV when data actually changed (saves ~2,800 writes/day)
+  // Write KV when data changed OR when lastCheck is more than 5 minutes stale
   const prevScores = await env.PUSH_SUBS.get('live:scores', 'json');
   const goalsChanged = !prevScores
     || prevScores.active !== liveScores.active
-    || prevScores.goals.length !== liveScores.goals.length
+    || (prevScores.goals || []).length !== liveScores.goals.length
     || JSON.stringify(prevScores.matches) !== JSON.stringify(liveScores.matches);
+  const lastCheckStale = !prevScores
+    || !prevScores.lastCheck
+    || (Date.now() - new Date(prevScores.lastCheck).getTime() > 5 * 60 * 1000);
 
-  if (goalsChanged) {
+  if (goalsChanged || lastCheckStale) {
     await env.PUSH_SUBS.put('live:scores', JSON.stringify(liveScores));
   }
 
