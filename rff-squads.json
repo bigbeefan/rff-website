@@ -161,8 +161,8 @@
         {"name": "Nicolas Jackson", "club": "Aston Villa"},
         {"name": "Alexander Isak", "club": "Liverpool FC"},
         {"name": "Adam Armstrong", "club": "Wolverhampton"},
-        {"name": "Pierre Landry Kabore", "club": "Hearts"},
-        {"name": "Claudio Braga", "club": "Hearts"}
+        {"name": "Pierre Landry Kabore", "club": "Heart of Midlothian"},
+        {"name": "Claudio Braga", "club": "Heart of Midlothian"}
       ],
       "cupOnly": [
         {"name": "Lawrence Shankland", "club": "Rangers"},
