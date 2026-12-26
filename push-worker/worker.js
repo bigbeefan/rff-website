@@ -441,11 +441,18 @@ async function runLiveScorer(env) {
     liveEvents = resp.results || [];
   } catch (e) { /* continue */ }
 
-  const today = new Date().toISOString().split('T')[0];
+  const now = new Date();
+  const today = now.toISOString().split('T')[0];
+  const tomorrow = new Date(now.getTime() + 86400000).toISOString().split('T')[0];
   let todayEvents = [];
   try {
     const resp = await bsdFetch(`/events/?date_from=${today}&date_to=${today}&limit=200`, env);
     todayEvents = resp.results || [];
+  } catch (e) { /* continue */ }
+  let tomorrowEvents = [];
+  try {
+    const resp = await bsdFetch(`/events/?date_from=${tomorrow}&date_to=${tomorrow}&limit=200`, env);
+    tomorrowEvents = resp.results || [];
   } catch (e) { /* continue */ }
 
   if (liveEvents.length === 0 && todayEvents.length === 0) return;
@@ -561,16 +568,31 @@ async function runLiveScorer(env) {
   }
 
   // Build per-club match status for the app (0s and kick-off times)
+  const allSquadClubs = new Set();
+  for (const p of Object.values(rffPlayers)) {
+    allSquadClubs.add(p.club.toLowerCase());
+  }
   const clubStatus = {};
   for (const event of allEvents) {
     const home = event.home_team.toLowerCase();
     const away = event.away_team.toLowerCase();
     const ko = event.event_date ? event.event_date.slice(11, 16) : null;
-    if (clubToPlayers[home]) {
+    if (allSquadClubs.has(home)) {
       clubStatus[event.home_team] = { status: event.status, kickoff: ko };
     }
-    if (clubToPlayers[away]) {
+    if (allSquadClubs.has(away)) {
       clubStatus[event.away_team] = { status: event.status, kickoff: ko };
+    }
+  }
+  for (const event of tomorrowEvents) {
+    const home = event.home_team.toLowerCase();
+    const away = event.away_team.toLowerCase();
+    const ko = event.event_date ? event.event_date.slice(11, 16) : null;
+    if (allSquadClubs.has(home) && !clubStatus[event.home_team]) {
+      clubStatus[event.home_team] = { status: 'tomorrow', kickoff: ko };
+    }
+    if (allSquadClubs.has(away) && !clubStatus[event.away_team]) {
+      clubStatus[event.away_team] = { status: 'tomorrow', kickoff: ko };
     }
   }
 
