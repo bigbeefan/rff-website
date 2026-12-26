@@ -779,11 +779,13 @@ function renderFixtures(week) {
       ${Array.from({ length: maxRows }, (_, i) => {
         const hp = hPlayers[i];
         const ap = aPlayers[i];
+        const hClub = hp && DATA.clubLookup[hp.name] ? ` <span class="player-club">(${esc(DATA.clubLookup[hp.name].club)})</span>` : '';
+        const aClub = ap && DATA.clubLookup[ap.name] ? ` <span class="player-club">(${esc(DATA.clubLookup[ap.name].club)})</span>` : '';
         return `<div class="player-row">
-          <span class="player-cell home${hp && hp.goals > 0 ? ' scored' : ''}">${hp ? esc(hp.name) : ''}</span>
+          <span class="player-cell home${hp && hp.goals > 0 ? ' scored' : ''}">${hp ? esc(hp.name) + hClub : ''}</span>
           <span class="goals-cell home">${hp && hp.goals ? hp.goals : ''}</span>
           <span class="goals-cell away">${ap && ap.goals ? ap.goals : ''}</span>
-          <span class="player-cell away${ap && ap.goals > 0 ? ' scored' : ''}">${ap ? esc(ap.name) : ''}</span>
+          <span class="player-cell away${ap && ap.goals > 0 ? ' scored' : ''}">${ap ? esc(ap.name) + aClub : ''}</span>
         </div>`;
       }).join('')}
     </div>` : '';
@@ -791,10 +793,10 @@ function renderFixtures(week) {
     const cupHtml = hasCupScorers ? `<div class="fixture-scorers cup-scorers">
       <div class="cup-label">Cup only</div>
       <div class="fixture-scorers-side home-scorers">${hCup.map(s =>
-        `<span class="scorer cup-scorer">${esc(s.name)}${scorerGoalText(s)}</span>`
+        `<span class="scorer cup-scorer">${esc(s.name)}${DATA.clubLookup[s.name] ? ' <span class="player-club">(' + esc(DATA.clubLookup[s.name].club) + ')</span>' : ''}${scorerGoalText(s)}</span>`
       ).join('')}</div>
       <div class="fixture-scorers-side away-scorers">${aCup.map(s =>
-        `<span class="scorer cup-scorer">${esc(s.name)}${scorerGoalText(s)}</span>`
+        `<span class="scorer cup-scorer">${esc(s.name)}${DATA.clubLookup[s.name] ? ' <span class="player-club">(' + esc(DATA.clubLookup[s.name].club) + ')</span>' : ''}${scorerGoalText(s)}</span>`
       ).join('')}</div>
     </div>` : '';
 
