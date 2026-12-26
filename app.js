@@ -448,10 +448,14 @@ function applyLiveData(live) {
     renderTable();
   }
 
-  // Show live indicator
+  // Show or clear live indicator
   const statusEl = document.querySelector('.gameweek-label');
-  if (statusEl && live.active) {
-    statusEl.innerHTML = '<span class="live-badge"><span class="live-dot"></span>LIVE</span> Gameweek ' + currentGw;
+  if (statusEl) {
+    if (live.active) {
+      statusEl.innerHTML = '<span class="live-badge"><span class="live-dot"></span>LIVE</span> Gameweek ' + currentGw;
+    } else {
+      statusEl.textContent = 'Gameweek ' + currentGw;
+    }
   }
 
   return true;

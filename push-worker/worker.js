@@ -482,11 +482,11 @@ async function runLiveScorer(env) {
   }
 
   // Build live scores data for the app to consume
-  // Use relevantEvents (not liveEvents) for active flag — liveEvents goes empty at half-time
-  const hasLiveMatches = relevantEvents.length > 0;
+  const IN_PLAY = new Set(['1st_half', '2nd_half', 'halftime']);
+  const inPlayEvents = relevantEvents.filter(e => IN_PLAY.has(e.status));
+  const hasLiveMatches = inPlayEvents.length > 0;
 
-  // Include active match info so app can show live status even before goals
-  const activeMatches = relevantEvents.map(e => ({
+  const activeMatches = inPlayEvents.map(e => ({
     homeTeam: e.home_team,
     awayTeam: e.away_team,
     homeScore: e.home_score,
