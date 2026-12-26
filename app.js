@@ -388,7 +388,12 @@ function applyLiveData(live) {
         playerCounts[g.player] = (playerCounts[g.player] || 0) + 1;
       }
       for (const [player, count] of Object.entries(playerCounts)) {
-        const scorer = DATA.players.find(p => p.name === player && p.team === rffTeam);
+        const scorer = DATA.players.find(p => {
+          if (p.team !== rffTeam) return false;
+          if (p.name === player) return true;
+          const baseName = p.name.replace(/\s*\(.*?\)\s*$/, '');
+          return baseName === player;
+        });
         if (scorer) {
           if (scorer._origTotal === undefined) scorer._origTotal = scorer.total;
           scorer.total = scorer._origTotal + count;
