@@ -18,7 +18,7 @@
     },
     "Rob Robi Mikel": {
       "league": [
-        {"name": "Jack Moylan", "club": "Cardiff"},
+        {"name": "Jack Moylan", "club": "Cardiff City"},
         {"name": "Slavi Spasov", "club": "Yeovil"},
         {"name": "Ollie Pearce", "club": "York City"},
         {"name": "Tony Watt", "club": "Partick Thistle"},
@@ -27,7 +27,7 @@
       "cupOnly": [
         {"name": "Kylian Mbappe", "club": "Real Madrid"},
         {"name": "Siyabonga Ligendza", "club": "Barrow"},
-        {"name": "Charlie McNeill", "club": "Crewe"}
+        {"name": "Charlie McNeill", "club": "Crewe Alexandra"}
       ]
     },
     "Torkey": {
@@ -47,10 +47,10 @@
     "GazzatasaJay": {
       "league": [
         {"name": "Andy Ryan", "club": "Hamilton"},
-        {"name": "David Ajiboye", "club": "Carlisle"},
-        {"name": "David Kamara", "club": "Tranmere"},
+        {"name": "David Ajiboye", "club": "Carlisle United"},
+        {"name": "David Kamara", "club": "Tranmere Rovers"},
         {"name": "Zachary Sapsford", "club": "Dundee United"},
-        {"name": "Will Harris", "club": "Hartlepool"}
+        {"name": "Will Harris", "club": "Hartlepool United"}
       ],
       "cupOnly": [
         {"name": "Kieren Donnelly", "club": "Tamworth"},
@@ -62,12 +62,12 @@
       "league": [
         {"name": "Andy Dallas", "club": "Walsall"},
         {"name": "Scott Williamson", "club": "Clyde"},
-        {"name": "Dominic Calvert Lewin", "club": "Leeds"},
-        {"name": "Charalampos Kostoulas", "club": "Brighton"},
+        {"name": "Dominic Calvert Lewin", "club": "Leeds United"},
+        {"name": "Charalampos Kostoulas", "club": "Brighton & Hove Albion"},
         {"name": "Thierno Barry", "club": "Everton"}
       ],
       "cupOnly": [
-        {"name": "Georgie Kelly", "club": "Carlisle"},
+        {"name": "Georgie Kelly", "club": "Carlisle United"},
         {"name": "Will Lankshear", "club": "Middlesbrough"},
         {"name": "Victor Osimhen", "club": "Galatasaray"}
       ]
@@ -75,24 +75,24 @@
     "Peter GriffInternazionale": {
       "league": [
         {"name": "Evanilson", "club": "Bournemouth"},
-        {"name": "Yousef Salech", "club": "Cardiff"},
+        {"name": "Yousef Salech", "club": "Cardiff City"},
         {"name": "Dajuane Brown", "club": "Rochdale"},
         {"name": "Nahki Wells", "club": "Luton Town"},
-        {"name": "Liam Delap", "club": "Forest"}
+        {"name": "Liam Delap", "club": "Nottingham Forest"}
       ],
       "cupOnly": [
         {"name": "Igor Thiago", "club": "Brentford"},
         {"name": "Kabongo Tshimanga", "club": "Barnet"},
-        {"name": "Richard Kone", "club": "QPR"}
+        {"name": "Richard Kone", "club": "Queens Park Rangers"}
       ]
     },
     "Diogo Jota20 FC": {
       "league": [
-        {"name": "Paul Mullin", "club": "Rotherham"},
+        {"name": "Paul Mullin", "club": "Rotherham United"},
         {"name": "Innes Lawson", "club": "Edinburgh City"},
         {"name": "Jay Stansfield", "club": "Birmingham City"},
         {"name": "Leighton McIntosh", "club": "Dumbarton"},
-        {"name": "James Maddison", "club": "Tottenham"}
+        {"name": "James Maddison", "club": "Tottenham Hotspur"}
       ],
       "cupOnly": [
         {"name": "Harry Kane", "club": "Bayern Munich"},
@@ -117,9 +117,9 @@
     "Urawa Red Simons": {
       "league": [
         {"name": "Cyle Larin", "club": "Southampton"},
-        {"name": "Jack Diamond", "club": "Stockport"},
-        {"name": "Leon Chambers-Parillon", "club": "Southend"},
-        {"name": "Will Evans", "club": "Plymouth"},
+        {"name": "Jack Diamond", "club": "Stockport County"},
+        {"name": "Leon Chambers-Parillon", "club": "Southend United"},
+        {"name": "Will Evans", "club": "Plymouth Argyle"},
         {"name": "Ronan Hale", "club": "Gillingham"}
       ],
       "cupOnly": [
@@ -134,10 +134,10 @@
         {"name": "Dipo Akinyemi", "club": "Eastleigh"},
         {"name": "Aaron Blair", "club": "Eastleigh"},
         {"name": "Kevin Nisbet", "club": "Aberdeen"},
-        {"name": "Jayden Wareham", "club": "Wycombe"}
+        {"name": "Jayden Wareham", "club": "Wycombe Wanderers"}
       ],
       "cupOnly": [
-        {"name": "Will Grigg", "club": "FGR"},
+        {"name": "Will Grigg", "club": "Forest Green Rovers"},
         {"name": "Vangelis Pavlidis", "club": "Benfica"},
         {"name": "Jean-Philippe Mateta", "club": "Crystal Palace"}
       ]
@@ -160,7 +160,7 @@
       "league": [
         {"name": "Nicolas Jackson", "club": "Aston Villa"},
         {"name": "Alexander Isak", "club": "Liverpool"},
-        {"name": "Adam Armstrong", "club": "Wolves"},
+        {"name": "Adam Armstrong", "club": "Wolverhampton"},
         {"name": "Pierre Landry Kabore", "club": "Hearts"},
         {"name": "Claudio Braga", "club": "Hearts"}
       ],
@@ -174,20 +174,20 @@
       "league": [
         {"name": "Marc McNulty", "club": "Spartans"},
         {"name": "Connor Young", "club": "QOTS"},
-        {"name": "Regan Linney", "club": "Carlisle"},
+        {"name": "Regan Linney", "club": "Carlisle United"},
         {"name": "Ola Adams", "club": "Dunfermline"},
-        {"name": "Joel Piroe", "club": "West Ham"}
+        {"name": "Joel Piroe", "club": "West Ham United"}
       ],
       "cupOnly": [
         {"name": "Lautaro Martinez", "club": "Inter"},
-        {"name": "Danny Ormerod", "club": "Peterborough"},
-        {"name": "Raul Jimenez", "club": "Wolves"}
+        {"name": "Danny Ormerod", "club": "Peterborough United"},
+        {"name": "Raul Jimenez", "club": "Wolverhampton"}
       ]
     },
     "Wender Bremban": {
       "league": [
         {"name": "Esteban Lepaul", "club": "Rennes"},
-        {"name": "Jimmy-Jay Morgan", "club": "West Brom"},
+        {"name": "Jimmy-Jay Morgan", "club": "West Bromwich Albion"},
         {"name": "Miller Keir", "club": "Cove Rangers"},
         {"name": "Dane Scarlett", "club": "Leyton Orient"},
         {"name": "Joao Pedro", "club": "Chelsea"}
@@ -200,14 +200,14 @@
     },
     "Boltom Fondlers": {
       "league": [
-        {"name": "Kyle Wootton", "club": "Stockport"},
+        {"name": "Kyle Wootton", "club": "Stockport County"},
         {"name": "Josh Gentles", "club": "Airdrie"},
         {"name": "Camilo Duran", "club": "Celtic"},
-        {"name": "Gatlin O'Donkor", "club": "Oxford"},
+        {"name": "Gatlin O'Donkor", "club": "Oxford United"},
         {"name": "Callum McKenzie", "club": "East Kilbride"}
       ],
       "cupOnly": [
-        {"name": "Aribim Pepple", "club": "Plymouth"},
+        {"name": "Aribim Pepple", "club": "Plymouth Argyle"},
         {"name": "Julian Alvarez", "club": "Atletico Madrid"},
         {"name": "Cami Elliott", "club": "East Kilbride"}
       ]
@@ -215,15 +215,15 @@
     "Levski SOFia": {
       "league": [
         {"name": "Erling Haaland", "club": "Manchester City"},
-        {"name": "James Gale", "club": "Scunthorpe"},
-        {"name": "Michael Smith", "club": "Mansfield"},
-        {"name": "Annisuis Lewis", "club": "Aldershot"},
+        {"name": "James Gale", "club": "Scunthorpe United"},
+        {"name": "Michael Smith", "club": "Mansfield Town"},
+        {"name": "Annisuis Lewis", "club": "Aldershot Town"},
         {"name": "Kim Min-Su", "club": "Rangers"}
       ],
       "cupOnly": [
         {"name": "Dusan Vlahovic", "club": "Besiktas"},
         {"name": "Brian Graham", "club": "Ross County"},
-        {"name": "Mo Toure", "club": "Norwich"}
+        {"name": "Mo Toure", "club": "Norwich City"}
       ]
     }
   }
