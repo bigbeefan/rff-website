@@ -58,6 +58,9 @@ export default {
     if (url.pathname === '/kickoff-status') {
       return handleKickoffStatus(env);
     }
+    if (request.method === 'POST' && url.pathname === '/manual-goal') {
+      return handleManualGoal(request, env);
+    }
 
     return json({ error: 'Not found' }, 404);
   },
@@ -230,6 +233,45 @@ async function handleScorerStatus(env) {
     squadsLoaded: !!squads,
     teamsTracked: squads ? Object.keys(squads.teams).length : 0,
   });
+}
+
+async function handleManualGoal(request, env) {
+  const { player, rffTeam, club, minute, homeTeam, awayTeam, homeScore, awayScore } = await request.json();
+  if (!player || !rffTeam) return json({ error: 'Missing player or rffTeam' }, 400);
+
+  const squadsData = await env.PUSH_SUBS.get('config:squads', 'json');
+  const teams = squadsData?.teams || {};
+  const team = teams[rffTeam];
+  if (!team) return json({ error: `Team ${rffTeam} not found` }, 400);
+
+  const isLeague = (team.league || []).some(p => p.name.toLowerCase() === player.toLowerCase());
+
+  const state = (await env.PUSH_SUBS.get('scorer:state', 'json')) || { goalsDetected: [] };
+  const goalKey = `manual_${player.replace(/\s+/g, '_')}_${minute || 0}_${Date.now()}`;
+
+  const goalInfo = {
+    key: goalKey,
+    player,
+    rffTeam,
+    club: club || 'Unknown',
+    minute: minute || 0,
+    goalType: 'regular',
+    isLeague,
+    homeTeam: homeTeam || 'Unknown',
+    awayTeam: awayTeam || 'Unknown',
+    homeScore: homeScore || 0,
+    awayScore: awayScore || 0,
+    eventId: 'manual',
+    detectedAt: new Date().toISOString(),
+  };
+
+  state.goalsDetected.push(goalInfo);
+  state.lastCheck = new Date().toISOString();
+  await env.PUSH_SUBS.put('scorer:state', JSON.stringify(state));
+
+  await sendGoalNotifications(goalInfo, env);
+
+  return json({ ok: true, goal: goalInfo });
 }
 
 // ─── Kickoff notification ───
