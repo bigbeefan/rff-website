@@ -49,6 +49,12 @@ export default {
     if (url.pathname === '/live-scores') {
       return handleLiveScores(env);
     }
+    if (request.method === 'POST' && url.pathname === '/set-kickoff') {
+      return handleSetKickoff(request, env);
+    }
+    if (url.pathname === '/kickoff-status') {
+      return handleKickoffStatus(env);
+    }
 
     return json({ error: 'Not found' }, 404);
   },
@@ -69,6 +75,8 @@ export default {
       ctx.waitUntil(sendTransferReminder(env));
       return;
     }
+
+    ctx.waitUntil(checkKickoffNotification(now, env));
     ctx.waitUntil(runLiveScorer(env));
   },
 };
@@ -219,6 +227,54 @@ async function handleScorerStatus(env) {
     squadsLoaded: !!squads,
     teamsTracked: squads ? Object.keys(squads.teams).length : 0,
   });
+}
+
+// ─── Kickoff notification ───
+
+async function handleSetKickoff(request, env) {
+  const { gameweek, kickoff } = await request.json();
+  if (!gameweek || !kickoff) return json({ error: 'Missing gameweek or kickoff ISO time' }, 400);
+  const kickoffDate = new Date(kickoff);
+  if (isNaN(kickoffDate.getTime())) return json({ error: 'Invalid kickoff date' }, 400);
+  const notifyAt = new Date(kickoffDate.getTime() - 60 * 60 * 1000);
+  await env.PUSH_SUBS.put('config:gw_kickoff', JSON.stringify({
+    gameweek, kickoff, notifyAt: notifyAt.toISOString(), sent: false,
+  }));
+  return json({ ok: true, gameweek, kickoff, notifyAt: notifyAt.toISOString() });
+}
+
+async function handleKickoffStatus(env) {
+  const data = await env.PUSH_SUBS.get('config:gw_kickoff', 'json');
+  return json(data || { configured: false });
+}
+
+async function checkKickoffNotification(now, env) {
+  const data = await env.PUSH_SUBS.get('config:gw_kickoff', 'json');
+  if (!data || data.sent) return;
+  const notifyAt = new Date(data.notifyAt);
+  const diff = now.getTime() - notifyAt.getTime();
+  if (diff < 0 || diff > 5 * 60 * 1000) return;
+
+  const list = await env.PUSH_SUBS.list({ prefix: 'sub:' });
+  let sent = 0;
+  for (const key of list.keys) {
+    const val = await env.PUSH_SUBS.get(key.name, 'json');
+    if (!val || !val.subscription) continue;
+    try {
+      const resp = await sendPush(val.subscription, JSON.stringify({
+        title: '\u26BD Gameweek ' + data.gameweek + ' Kickoff',
+        body: 'Gameweek ' + data.gameweek + ' begins in one hour!',
+        tag: 'gw' + data.gameweek + '-kickoff',
+        url: 'https://bigbeefan.github.io/rff-website/#fixtures',
+      }), env);
+      if (resp.status === 201 || resp.status === 200) sent++;
+      if (resp.status === 410 || resp.status === 404) await env.PUSH_SUBS.delete(key.name);
+    } catch (e) { /* skip */ }
+  }
+  data.sent = true;
+  data.sentAt = now.toISOString();
+  data.sentCount = sent;
+  await env.PUSH_SUBS.put('config:gw_kickoff', JSON.stringify(data));
 }
 
 // ─── Live Scores endpoint (polled by app) ───
