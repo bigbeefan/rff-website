@@ -15,7 +15,7 @@ VAPID_PUBLIC_KEY = "BHdSINFSt3Du_7BnTQabp9EWxBn1gwH7PMmWTOgElEr6wq3r7vOUf5B7sPkS
 
 [triggers]
 crons = [
-  "* * * * *",
+  "*/2 * * * *",
   "0 8,9 * * 2",
   "30 16,17 * * 2",
 ]

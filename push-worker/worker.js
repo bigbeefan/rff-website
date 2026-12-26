@@ -366,12 +366,23 @@ async function runLiveScorer(env) {
     })),
   };
 
-  await env.PUSH_SUBS.put('live:scores', JSON.stringify(liveScores));
+  // Only write KV when data actually changed (saves ~2,800 writes/day)
+  const prevScores = await env.PUSH_SUBS.get('live:scores', 'json');
+  const goalsChanged = !prevScores
+    || prevScores.active !== liveScores.active
+    || prevScores.goals.length !== liveScores.goals.length
+    || JSON.stringify(prevScores.matches) !== JSON.stringify(liveScores.matches);
 
-  state.lastCheck = new Date().toISOString();
-  state.lastLiveCount = liveEvents.length;
-  state.lastRelevantCount = relevantEvents.length;
-  await env.PUSH_SUBS.put('scorer:state', JSON.stringify(state));
+  if (goalsChanged) {
+    await env.PUSH_SUBS.put('live:scores', JSON.stringify(liveScores));
+  }
+
+  if (newGoals.length > 0) {
+    state.lastCheck = new Date().toISOString();
+    state.lastLiveCount = liveEvents.length;
+    state.lastRelevantCount = relevantEvents.length;
+    await env.PUSH_SUBS.put('scorer:state', JSON.stringify(state));
+  }
 }
 
 async function sendGoalNotifications(goal, env) {
