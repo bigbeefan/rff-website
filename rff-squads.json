@@ -32,16 +32,16 @@
     },
     "Torkey": {
       "league": [
-        {"name": "Matt Rush", "club": "Boreham Wood"},
-        {"name": "Serhou Guirassy", "club": "Dortmund"},
-        {"name": "Aaron Collins", "club": "MK Dons"},
+        {"name": "Emil Riis", "club": "Leicester"},
+        {"name": "Harry Leonard", "club": "Peterborough"},
         {"name": "Jacob Murrell", "club": "Falkirk"},
-        {"name": "Emil Riis", "club": "Leicester"}
+        {"name": "Matt Rush", "club": "Boreham Wood"},
+        {"name": "Aaron Collins", "club": "MK Dons"}
       ],
       "cupOnly": [
         {"name": "Iwan Morgan", "club": "Grimsby"},
-        {"name": "Harry Leonard", "club": "Peterborough"},
-        {"name": "George Hirst", "club": "Stoke"}
+        {"name": "George Hirst", "club": "Stoke"},
+        {"name": "Serhou Guirassy", "club": "Dortmund"}
       ]
     },
     "GazzatasaJay": {
@@ -78,12 +78,12 @@
         {"name": "Yousef Salech", "club": "Cardiff"},
         {"name": "Dajuane Brown", "club": "Rochdale"},
         {"name": "Nahki Wells", "club": "Luton"},
-        {"name": "Igor Thiago", "club": "Brentford"}
+        {"name": "Liam Delap", "club": "Forest"}
       ],
       "cupOnly": [
+        {"name": "Igor Thiago", "club": "Brentford"},
         {"name": "Kabongo Tshimanga", "club": "Barnet"},
-        {"name": "Richard Kone", "club": "QPR"},
-        {"name": "Liam Delap", "club": "Forest"}
+        {"name": "Richard Kone", "club": "QPR"}
       ]
     },
     "Diogo Jota20 FC": {
@@ -172,14 +172,14 @@
     },
     "Inter MilAndy": {
       "league": [
-        {"name": "Lautaro Martinez", "club": "Inter"},
         {"name": "Marc McNulty", "club": "Spartans"},
         {"name": "Connor Young", "club": "QOTS"},
         {"name": "Regan Linney", "club": "Carlisle"},
-        {"name": "Ola Adams", "club": "Dunfermline"}
+        {"name": "Ola Adams", "club": "Dunfermline"},
+        {"name": "Joel Piroe", "club": "West Ham"}
       ],
       "cupOnly": [
-        {"name": "Joel Piroe", "club": "West Ham"},
+        {"name": "Lautaro Martinez", "club": "Inter"},
         {"name": "Danny Ormerod", "club": "Peterborough"},
         {"name": "Raul Jimenez", "club": "Wolves"}
       ]
@@ -201,28 +201,28 @@
     "Boltom Fondlers": {
       "league": [
         {"name": "Kyle Wootton", "club": "Stockport"},
-        {"name": "Josh Andrews", "club": "Grimsby"},
         {"name": "Josh Gentles", "club": "Airdrie"},
         {"name": "Camilo Duran", "club": "Celtic"},
+        {"name": "Cami Elliott", "club": "East Kilbride"},
         {"name": "Aribim Pepple", "club": "Plymouth"}
       ],
       "cupOnly": [
         {"name": "Julian Alvarez", "club": "Atletico Madrid"},
         {"name": "Gatlin O'Donkor", "club": "Oxford"},
-        {"name": "Cami Elliott", "club": "East Kilbride"}
+        {"name": "Josh Andrews", "club": "Grimsby"}
       ]
     },
     "Levski SOFia": {
       "league": [
         {"name": "Erling Haaland", "club": "Manchester City"},
-        {"name": "Brian Graham", "club": "Ross County"},
+        {"name": "James Gale", "club": "Scunthorpe"},
         {"name": "Fejiri Okenabirhie", "club": "Wealdstone"},
         {"name": "Annisuis Lewis", "club": "Aldershot"},
-        {"name": "Dusan Vlahovic", "club": "Besiktas"}
+        {"name": "Jake Sutherland", "club": "Montrose"}
       ],
       "cupOnly": [
-        {"name": "Jake Sutherland", "club": "Montrose"},
-        {"name": "James Gale", "club": "Scunthorpe"},
+        {"name": "Dusan Vlahovic", "club": "Besiktas"},
+        {"name": "Brian Graham", "club": "Ross County"},
         {"name": "Mo Toure", "club": "Norwich"}
       ]
     }

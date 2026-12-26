@@ -580,6 +580,28 @@ async function fetchAllData() {
     renderSquads();
   }
 
+  // Populate upcoming fixtures with squad players
+  if (DATA.squads) {
+    const squadMap = {};
+    for (const s of DATA.squads) {
+      squadMap[s.team] = s.players.filter(p => p.pos <= 5).map(p => ({
+        name: p.name.replace(/\s*\(.*?\)\s*$/, ''),
+        goals: 0
+      }));
+    }
+    for (const matches of Object.values(DATA.fixtures)) {
+      for (const m of matches) {
+        if (m.homePlayers.length === 0 && squadMap[m.home]) {
+          m.homePlayers = squadMap[m.home].map(p => ({...p}));
+        }
+        if (m.awayPlayers.length === 0 && squadMap[m.away]) {
+          m.awayPlayers = squadMap[m.away].map(p => ({...p}));
+        }
+      }
+    }
+    renderFixtures(currentGw);
+  }
+
   // Parse gazette
   if (gazetteResult) {
     DATA.gazette = parseGazette(gazetteResult);
@@ -704,14 +726,14 @@ function renderFixtures(week) {
     const scorerGoalText = (s) => s.goals > 1 ? ` (${s.goals})` : '';
 
     const maxRows = Math.max(hPlayers.length, aPlayers.length);
-    const playersHtml = hasPlayers && played ? `<div class="fixture-players">
+    const playersHtml = hasPlayers ? `<div class="fixture-players">
       ${Array.from({ length: maxRows }, (_, i) => {
         const hp = hPlayers[i];
         const ap = aPlayers[i];
         return `<div class="player-row">
           <span class="player-cell home${hp && hp.goals > 0 ? ' scored' : ''}">${hp ? esc(hp.name) : ''}</span>
-          <span class="goals-cell home">${hp ? hp.goals : ''}</span>
-          <span class="goals-cell away">${ap ? ap.goals : ''}</span>
+          <span class="goals-cell home">${hp && hp.goals ? hp.goals : ''}</span>
+          <span class="goals-cell away">${ap && ap.goals ? ap.goals : ''}</span>
           <span class="player-cell away${ap && ap.goals > 0 ? ' scored' : ''}">${ap ? esc(ap.name) : ''}</span>
         </div>`;
       }).join('')}
