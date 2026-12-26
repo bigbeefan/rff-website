@@ -278,13 +278,19 @@ async function handleManualGoal(request, env) {
 }
 
 async function handleFixState(request, env) {
-  const { removeKeys, updateGoals } = await request.json();
+  const { removeKeys, updateGoals, suppressKeys } = await request.json();
   const state = (await env.PUSH_SUBS.get('scorer:state', 'json')) || { goalsDetected: [] };
+  if (!state.suppressedKeys) state.suppressedKeys = [];
   const before = state.goalsDetected.length;
 
   if (removeKeys && removeKeys.length) {
     const removeSet = new Set(removeKeys);
     state.goalsDetected = state.goalsDetected.filter(g => !removeSet.has(g.key));
+  }
+
+  if (suppressKeys && suppressKeys.length) {
+    const existing = new Set(state.suppressedKeys);
+    for (const k of suppressKeys) { if (!existing.has(k)) state.suppressedKeys.push(k); }
   }
 
   if (updateGoals && updateGoals.length) {
@@ -452,6 +458,7 @@ async function runLiveScorer(env) {
 
   const state = (await env.PUSH_SUBS.get('scorer:state', 'json')) || { goalsDetected: [] };
   const detectedKeys = new Set(state.goalsDetected.map(g => g.key));
+  const suppressedKeys = new Set(state.suppressedKeys || []);
 
   const rffPlayers = buildPlayerIndex(squadsData);
 
@@ -499,6 +506,11 @@ async function runLiveScorer(env) {
 
         const goalKey = `${event.id}_${goal.player}_${goal.minute}`;
         if (detectedKeys.has(goalKey)) continue;
+        if (suppressedKeys.has(goalKey)) continue;
+        const baseKey = `${event.id}_${goal.player}`;
+        const existingCount = state.goalsDetected.filter(g => g.key.startsWith(baseKey)).length;
+        const apiCount = goals.filter(g => g.player === goal.player).length;
+        if (existingCount >= apiCount) continue;
 
         const goalInfo = {
           key: goalKey,
