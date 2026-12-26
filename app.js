@@ -351,6 +351,9 @@ function applyLiveData(live) {
             }
           }
           m.hScore = (m._origHScore || 0) + hLive.leagueGoals;
+        } else {
+          if (m._origHScore === undefined) m._origHScore = m.hScore;
+          m.hScore = m._origHScore || 0;
         }
 
         if (aLive) {
@@ -369,6 +372,9 @@ function applyLiveData(live) {
             }
           }
           m.aScore = (m._origAScore || 0) + aLive.leagueGoals;
+        } else {
+          if (m._origAScore === undefined) m._origAScore = m.aScore;
+          m.aScore = m._origAScore || 0;
         }
       }
     }

@@ -61,6 +61,9 @@ export default {
     if (request.method === 'POST' && url.pathname === '/manual-goal') {
       return handleManualGoal(request, env);
     }
+    if (request.method === 'POST' && url.pathname === '/fix-state') {
+      return handleFixState(request, env);
+    }
 
     return json({ error: 'Not found' }, 404);
   },
@@ -272,6 +275,28 @@ async function handleManualGoal(request, env) {
   await sendGoalNotifications(goalInfo, env);
 
   return json({ ok: true, goal: goalInfo });
+}
+
+async function handleFixState(request, env) {
+  const { removeKeys, updateGoals } = await request.json();
+  const state = (await env.PUSH_SUBS.get('scorer:state', 'json')) || { goalsDetected: [] };
+  const before = state.goalsDetected.length;
+
+  if (removeKeys && removeKeys.length) {
+    const removeSet = new Set(removeKeys);
+    state.goalsDetected = state.goalsDetected.filter(g => !removeSet.has(g.key));
+  }
+
+  if (updateGoals && updateGoals.length) {
+    for (const upd of updateGoals) {
+      const goal = state.goalsDetected.find(g => g.key === upd.key);
+      if (goal) Object.assign(goal, upd.changes);
+    }
+  }
+
+  state.lastCheck = new Date().toISOString();
+  await env.PUSH_SUBS.put('scorer:state', JSON.stringify(state));
+  return json({ ok: true, before, after: state.goalsDetected.length, goals: state.goalsDetected });
 }
 
 // ─── Kickoff notification ───
