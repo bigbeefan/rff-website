@@ -411,11 +411,9 @@ async function runLiveScorer(env) {
     return !SKIP_STATUS.has(e.status) && (clubToPlayers[home] || clubToPlayers[away]);
   });
 
-  // Build live match + goal data for the app
-  const liveMatches = {};
+  // Detect NEW goals via incident fetches (optimised: skip 0-0 and unchanged scores)
   const newGoals = [];
 
-  // Track scores to skip incident fetches for unchanged/scoreless matches
   const origLastScores = JSON.stringify(state.lastScores || {});
   const lastScores = { ...(state.lastScores || {}) };
 
@@ -424,10 +422,7 @@ async function runLiveScorer(env) {
       const totalGoals = (event.home_score || 0) + (event.away_score || 0);
       const scoreKey = `${event.home_score}-${event.away_score}`;
 
-      // Skip incident fetch if match is 0-0 (no goals to find)
       if (totalGoals === 0) continue;
-
-      // Skip if score unchanged since last check (we already have these goals)
       if (lastScores[event.id] === scoreKey && event.status !== 'finished') continue;
 
       lastScores[event.id] = scoreKey;
@@ -439,29 +434,6 @@ async function runLiveScorer(env) {
         const player = matchPlayerName(goal.player, rffPlayers);
         if (!player || player.source !== 'bsd') continue;
 
-        // Track in live match data
-        if (!liveMatches[player.rffTeam]) {
-          liveMatches[player.rffTeam] = { goals: [], totalGoals: 0 };
-        }
-        const existing = liveMatches[player.rffTeam].goals.find(
-          g => g.player === player.name && g.minute === goal.minute && g.eventId === event.id
-        );
-        if (!existing) {
-          liveMatches[player.rffTeam].goals.push({
-            player: player.name,
-            club: player.club,
-            minute: goal.minute,
-            goalType: goal.goal_type,
-            isLeague: player.isLeague,
-            match: `${event.home_team} ${event.home_score}-${event.away_score} ${event.away_team}`,
-            eventId: event.id,
-            matchStatus: event.status,
-            matchMinute: event.current_minute || null,
-          });
-          liveMatches[player.rffTeam].totalGoals++;
-        }
-
-        // Track for notifications (deduplicate)
         const goalKey = `${event.id}_${goal.player}_${goal.minute}`;
         if (detectedKeys.has(goalKey)) continue;
 
@@ -472,6 +444,7 @@ async function runLiveScorer(env) {
           club: player.club,
           minute: goal.minute,
           goalType: goal.goal_type,
+          isLeague: player.isLeague,
           homeTeam: event.home_team,
           awayTeam: event.away_team,
           homeScore: event.home_score,
@@ -485,6 +458,26 @@ async function runLiveScorer(env) {
         detectedKeys.add(goalKey);
       }
     } catch (e) { /* skip event */ }
+  }
+
+  // Build liveMatches from ALL detected goals (not just fresh incidents)
+  const liveMatches = {};
+  for (const g of state.goalsDetected) {
+    if (!liveMatches[g.rffTeam]) {
+      liveMatches[g.rffTeam] = { goals: [], totalGoals: 0, leagueGoals: 0 };
+    }
+    const isLeague = g.isLeague !== undefined ? g.isLeague : rffPlayers[g.player]?.isLeague ?? true;
+    liveMatches[g.rffTeam].goals.push({
+      player: g.player,
+      club: g.club,
+      minute: g.minute,
+      goalType: g.goalType,
+      isLeague,
+      match: `${g.homeTeam} ${g.homeScore}-${g.awayScore} ${g.awayTeam}`,
+      eventId: g.eventId,
+    });
+    liveMatches[g.rffTeam].totalGoals++;
+    if (isLeague) liveMatches[g.rffTeam].leagueGoals++;
   }
 
   // Send notifications for new goals
