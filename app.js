@@ -271,7 +271,7 @@ function buildTeamStats(teamName) {
 }
 
 // ── Data store ────────────────────────────────────
-let DATA = { table: [], fixtures: {}, squads: [], cup: [], gazette: [], players: [], fixtureList: {}, schedule: {}, clubLookup: {} };
+let DATA = { table: [], fixtures: {}, squads: [], cup: [], gazette: [], players: [], fixtureList: {}, schedule: {}, clubLookup: {}, clubStatus: {} };
 let currentGw = 1;
 let teamSet = new Set();
 let liveRefreshTimer = null;
@@ -293,6 +293,8 @@ async function fetchLiveData() {
 
 function applyLiveData(live) {
   if (!live) return false;
+
+  if (live.clubStatus) DATA.clubStatus = live.clubStatus;
 
   const hasGoals = live.matches && Object.keys(live.matches).length > 0;
   const hasActiveMatches = live.activeMatches && live.activeMatches.length > 0;
@@ -774,6 +776,18 @@ function renderFixtures(week) {
 
     const scorerGoalText = (s) => s.goals > 1 ? ` (${s.goals})` : '';
 
+    const goalsCell = (p) => {
+      if (!p) return '';
+      if (p.goals > 0) return p.goals;
+      const lookup = DATA.clubLookup[p.name];
+      if (!lookup) return '';
+      const cs = DATA.clubStatus[lookup.club];
+      if (!cs) return '';
+      if (cs.status === 'finished') return '<span class="zero-goals">0</span>';
+      if (cs.status === 'notstarted' || cs.status === 'not_started') return cs.kickoff ? `<span class="kickoff-time">${cs.kickoff}</span>` : '';
+      return '';
+    };
+
     const maxRows = Math.max(hPlayers.length, aPlayers.length);
     const playersHtml = hasPlayers ? `<div class="fixture-players">
       ${Array.from({ length: maxRows }, (_, i) => {
@@ -783,8 +797,8 @@ function renderFixtures(week) {
         const aClub = ap && DATA.clubLookup[ap.name] ? ` <span class="player-club">(${esc(DATA.clubLookup[ap.name].club)})</span>` : '';
         return `<div class="player-row">
           <span class="player-cell home${hp && hp.goals > 0 ? ' scored' : ''}">${hp ? esc(hp.name) + hClub : ''}</span>
-          <span class="goals-cell home">${hp && hp.goals ? hp.goals : ''}</span>
-          <span class="goals-cell away">${ap && ap.goals ? ap.goals : ''}</span>
+          <span class="goals-cell home">${goalsCell(hp)}</span>
+          <span class="goals-cell away">${goalsCell(ap)}</span>
           <span class="player-cell away${ap && ap.goals > 0 ? ' scored' : ''}">${ap ? esc(ap.name) + aClub : ''}</span>
         </div>`;
       }).join('')}

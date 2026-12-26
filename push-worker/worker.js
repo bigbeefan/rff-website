@@ -560,6 +560,20 @@ async function runLiveScorer(env) {
     await sendGoalNotifications(goal, env);
   }
 
+  // Build per-club match status for the app (0s and kick-off times)
+  const clubStatus = {};
+  for (const event of allEvents) {
+    const home = event.home_team.toLowerCase();
+    const away = event.away_team.toLowerCase();
+    const ko = event.event_date ? event.event_date.slice(11, 16) : null;
+    if (clubToPlayers[home]) {
+      clubStatus[event.home_team] = { status: event.status, kickoff: ko };
+    }
+    if (clubToPlayers[away]) {
+      clubStatus[event.away_team] = { status: event.status, kickoff: ko };
+    }
+  }
+
   // Build live scores data for the app to consume
   const IN_PLAY = new Set(['1st_half', '2nd_half', 'halftime']);
   const inPlayEvents = relevantEvents.filter(e => IN_PLAY.has(e.status));
@@ -579,6 +593,7 @@ async function runLiveScorer(env) {
     lastCheck: new Date().toISOString(),
     activeMatches,
     matches: liveMatches,
+    clubStatus,
     goals: state.goalsDetected.map(g => ({
       player: g.player,
       rffTeam: g.rffTeam,
@@ -592,7 +607,8 @@ async function runLiveScorer(env) {
   const goalsChanged = !prevScores
     || prevScores.active !== liveScores.active
     || (prevScores.goals || []).length !== liveScores.goals.length
-    || JSON.stringify(prevScores.matches) !== JSON.stringify(liveScores.matches);
+    || JSON.stringify(prevScores.matches) !== JSON.stringify(liveScores.matches)
+    || JSON.stringify(prevScores.clubStatus || {}) !== JSON.stringify(liveScores.clubStatus || {});
   const lastCheckStale = !prevScores
     || !prevScores.lastCheck
     || (Date.now() - new Date(prevScores.lastCheck).getTime() > 5 * 60 * 1000);

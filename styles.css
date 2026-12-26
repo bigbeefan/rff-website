@@ -442,6 +442,8 @@ body {
 
 .goals-cell.home { border-right: 1px solid var(--border-light); padding-right: 6px; }
 .goals-cell.away { padding-left: 6px; }
+.zero-goals { opacity: 0.4; }
+.kickoff-time { font-size: 10px; opacity: 0.5; font-weight: 400; }
 
 .fixture-scorers {
   grid-column: 1 / -1;
