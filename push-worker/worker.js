@@ -49,6 +49,9 @@ export default {
     if (url.pathname === '/live-scores') {
       return handleLiveScores(env);
     }
+    if (url.pathname === '/debug-scorer') {
+      return handleDebugScorer(env);
+    }
     if (request.method === 'POST' && url.pathname === '/set-kickoff') {
       return handleSetKickoff(request, env);
     }
@@ -277,6 +280,76 @@ async function checkKickoffNotification(now, env) {
   await env.PUSH_SUBS.put('config:gw_kickoff', JSON.stringify(data));
 }
 
+// ─── Debug scorer ───
+
+async function handleDebugScorer(env) {
+  const debug = {};
+  try {
+    const resp1 = await bsdFetch('/events/live/', env);
+    const liveEvents = resp1.results || [];
+    debug.liveEventCount = liveEvents.length;
+    debug.liveStatuses = liveEvents.map(e => ({ team: e.home_team, status: e.status }));
+
+    const today = new Date().toISOString().split('T')[0];
+    const resp2 = await bsdFetch(`/events/?date_from=${today}&date_to=${today}&limit=200`, env);
+    const todayEvents = resp2.results || [];
+    debug.todayEventCount = todayEvents.length;
+    const statusCounts = {};
+    for (const e of todayEvents) { statusCounts[e.status] = (statusCounts[e.status] || 0) + 1; }
+    debug.todayStatuses = statusCounts;
+    const villaMatch = todayEvents.find(e => e.home_team === 'Aston Villa' || e.away_team === 'Aston Villa');
+    if (villaMatch) debug.villaMatch = { id: villaMatch.id, home: villaMatch.home_team, away: villaMatch.away_team, status: villaMatch.status, score: `${villaMatch.home_score}-${villaMatch.away_score}` };
+
+    const squadsData = await env.PUSH_SUBS.get('config:squads', 'json');
+    if (!squadsData) { debug.error = 'no squads'; return json(debug); }
+    const rffPlayers = buildPlayerIndex(squadsData);
+    debug.playerCount = Object.keys(rffPlayers).length;
+
+    const clubToPlayers = {};
+    for (const p of Object.values(rffPlayers)) {
+      if (p.source === 'flashscore') continue;
+      const club = p.club.toLowerCase();
+      if (!clubToPlayers[club]) clubToPlayers[club] = [];
+      clubToPlayers[club].push(p);
+    }
+    debug.bsdClubs = Object.keys(clubToPlayers);
+
+    const seenIds = new Set();
+    const allEvents = [...liveEvents, ...todayEvents].filter(e => {
+      if (seenIds.has(e.id)) return false;
+      seenIds.add(e.id);
+      return true;
+    });
+
+    const SKIP = new Set(['notstarted', 'not_started', 'cancelled', 'postponed', 'suspended', 'deleted']);
+    const relevantEvents = allEvents.filter(e => {
+      const home = e.home_team.toLowerCase();
+      const away = e.away_team.toLowerCase();
+      return !SKIP.has(e.status) && (clubToPlayers[home] || clubToPlayers[away]);
+    });
+    debug.relevantEventCount = relevantEvents.length;
+    debug.relevantEvents = relevantEvents.map(e => ({
+      id: e.id, home: e.home_team, away: e.away_team, status: e.status,
+      score: `${e.home_score}-${e.away_score}`,
+    }));
+
+    for (const event of relevantEvents.slice(0, 3)) {
+      try {
+        const incidents = await bsdFetch(`/events/${event.id}/incidents/`, env);
+        const goals = (incidents.incidents || []).filter(i => i.type === 'goal');
+        debug['goals_' + event.id] = goals.map(g => {
+          const matched = matchPlayerName(g.player, rffPlayers);
+          return {
+            player: g.player, minute: g.minute,
+            matched: matched ? { name: matched.name, rffTeam: matched.rffTeam, source: matched.source } : null,
+          };
+        });
+      } catch (e) { debug['error_' + event.id] = e.message; }
+    }
+  } catch (e) { debug.error = e.message; }
+  return json(debug);
+}
+
 // ─── Live Scores endpoint (polled by app) ───
 
 async function handleLiveScores(env) {
@@ -331,10 +404,11 @@ async function runLiveScorer(env) {
     clubToPlayers[club].push(p);
   }
 
+  const SKIP_STATUS = new Set(['notstarted', 'not_started', 'cancelled', 'postponed', 'suspended', 'deleted']);
   const relevantEvents = allEvents.filter(e => {
     const home = e.home_team.toLowerCase();
     const away = e.away_team.toLowerCase();
-    return (e.status === 'live' || e.status === 'finished') && (clubToPlayers[home] || clubToPlayers[away]);
+    return !SKIP_STATUS.has(e.status) && (clubToPlayers[home] || clubToPlayers[away]);
   });
 
   // Build live match + goal data for the app
