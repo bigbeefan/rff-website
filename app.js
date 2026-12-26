@@ -493,18 +493,28 @@ async function fetchAllData() {
     ...weekPromises,
   ]);
 
-  // Load club lookup from rff-squads.json
+  // Load club lookup + squads from rff-squads.json
+  let jsonSquads = null;
   try {
     const sqResp = await fetch('rff-squads.json?t=' + Date.now());
     if (sqResp.ok) {
       const sqData = await sqResp.json();
       const lookup = {};
+      const squadsFromJson = [];
       for (const [team, roster] of Object.entries(sqData.teams || {})) {
-        for (const p of [...(roster.league || []), ...(roster.cupOnly || [])]) {
+        const players = [];
+        (roster.league || []).forEach((p, i) => {
           lookup[p.name] = { club: p.club, team };
-        }
+          players.push({ name: `${p.name} (${p.club})`, pos: i + 1 });
+        });
+        (roster.cupOnly || []).forEach((p, i) => {
+          lookup[p.name] = { club: p.club, team };
+          players.push({ name: `${p.name} (${p.club})`, pos: 6 + i });
+        });
+        squadsFromJson.push({ team, players });
       }
       DATA.clubLookup = lookup;
+      jsonSquads = squadsFromJson.sort((a, b) => a.team.localeCompare(b.team));
     }
   } catch (e) { /* non-critical */ }
 
@@ -555,8 +565,12 @@ async function fetchAllData() {
   renderGwSelector();
   renderFixtures(currentGw);
 
-  // Parse squads — prefer latest week (has current transfers) over Draft Squads
-  if (latestWeekData) {
+  // Parse squads — prefer rff-squads.json (always current), fall back to sheet data
+  if (jsonSquads) {
+    DATA.squads = jsonSquads;
+    populateSquadTeamSelect();
+    renderSquads();
+  } else if (latestWeekData) {
     DATA.squads = parseSquadsFromWeek(latestWeekData, expandedTeamSet);
     populateSquadTeamSelect();
     renderSquads();
