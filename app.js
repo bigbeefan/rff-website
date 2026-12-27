@@ -398,8 +398,9 @@ function applyLiveData(live) {
         playerCounts[g.player] = (playerCounts[g.player] || 0) + 1;
       }
       for (const [player, count] of Object.entries(playerCounts)) {
+        const rffTeamLower = rffTeam.toLowerCase();
         const scorer = DATA.players.find(p => {
-          if (p.team !== rffTeam) return false;
+          if (p.team.toLowerCase() !== rffTeamLower) return false;
           if (p.name === player) return true;
           const baseName = p.name.replace(/\s*\(.*?\)\s*$/, '');
           return baseName === player;
@@ -692,7 +693,8 @@ async function fetchAllData() {
     const totalWeeks = latestPlayedWeek || 1;
     for (const p of DATA.players) {
       const key = p.name + '|' + p.team;
-      const wg = weekGoals[key];
+      const keyLower = key.toLowerCase();
+      const wg = weekGoals[key] || Object.values(weekGoals).find(w => (w.name + '|' + w.team).toLowerCase() === keyLower);
       p.weeklyGoals = [];
       for (let w = 1; w <= totalWeeks; w++) {
         p.weeklyGoals.push(wg ? (wg.weeks[w] || 0) : 0);
