@@ -464,6 +464,7 @@ async function runLiveScorer(env) {
   if (!squadsData || !squadsData.teams) return;
 
   const state = (await env.PUSH_SUBS.get('scorer:state', 'json')) || { goalsDetected: [] };
+  if (!state.finishedClubs) state.finishedClubs = [];
   const detectedKeys = new Set(state.goalsDetected.map(g => g.key));
   const suppressedKeys = new Set(state.suppressedKeys || []);
 
@@ -493,7 +494,13 @@ async function runLiveScorer(env) {
   });
 
   // Detect NEW goals via incident fetches
-  // Skip 0-0 matches (no goals to find), cap at 45 to stay under 50 subrequest limit
+  // Prioritize live matches over finished ones, skip 0-0, cap at 42
+  const IN_PLAY_SET = new Set(['1st_half', '2nd_half', 'halftime']);
+  relevantEvents.sort((a, b) => {
+    const aLive = IN_PLAY_SET.has(a.status) ? 0 : 1;
+    const bLive = IN_PLAY_SET.has(b.status) ? 0 : 1;
+    return aLive - bLive;
+  });
   const newGoals = [];
   let fetchCount = 0;
 
@@ -501,7 +508,7 @@ async function runLiveScorer(env) {
     try {
       const totalGoals = (event.home_score || 0) + (event.away_score || 0);
       if (totalGoals === 0) continue;
-      if (fetchCount >= 45) break;
+      if (fetchCount >= 42) break;
       fetchCount++;
 
       const incidents = await bsdFetch(`/events/${event.id}/incidents/`, env);
@@ -567,20 +574,36 @@ async function runLiveScorer(env) {
     await sendGoalNotifications(goal, env);
   }
 
+  // Track clubs whose GW match has finished (persists across days)
+  const finishedSet = new Set(state.finishedClubs);
+  for (const event of relevantEvents) {
+    if (event.status === 'finished') {
+      const home = event.home_team.toLowerCase();
+      const away = event.away_team.toLowerCase();
+      if (clubToPlayers[home]) finishedSet.add(event.home_team);
+      if (clubToPlayers[away]) finishedSet.add(event.away_team);
+    }
+  }
+  state.finishedClubs = [...finishedSet];
+
   // Build per-club match status for the app (0s and kick-off times)
   const allSquadClubs = new Set();
   for (const p of Object.values(rffPlayers)) {
     allSquadClubs.add(p.club.toLowerCase());
   }
   const clubStatus = {};
+  // Clubs that already finished their GW match always show as finished
+  for (const club of finishedSet) {
+    clubStatus[club] = { status: 'finished' };
+  }
   for (const event of allEvents) {
     const home = event.home_team.toLowerCase();
     const away = event.away_team.toLowerCase();
     const ko = event.event_date ? event.event_date.slice(11, 16) : null;
-    if (allSquadClubs.has(home)) {
+    if (allSquadClubs.has(home) && !finishedSet.has(event.home_team)) {
       clubStatus[event.home_team] = { status: event.status, kickoff: ko };
     }
-    if (allSquadClubs.has(away)) {
+    if (allSquadClubs.has(away) && !finishedSet.has(event.away_team)) {
       clubStatus[event.away_team] = { status: event.status, kickoff: ko };
     }
   }
@@ -728,6 +751,8 @@ function matchPlayerName(bsdName, rffPlayers) {
     const pSurname = pParts[pParts.length - 1];
     const pInitial = pParts[0][0];
     if (pSurname === surname && pInitial === initial) return player;
+    // Handle non-Western name order (e.g. "M. Kim" vs "Kim Min-Su")
+    if (pParts[0] === surname && pParts.length > 1 && pParts[1][0] === initial) return player;
   }
   return null;
 }
