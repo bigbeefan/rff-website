@@ -383,13 +383,15 @@ function applyLiveData(live) {
     if (anyLive) renderFixtures(currentGw);
   }
 
-  // Update top scorers with live goals
+  // Update top scorers with live goals (totals + bar chart)
   if (DATA.players && DATA.players.length > 0 && hasGoals) {
     for (const p of DATA.players) {
       if (p._origTotal !== undefined) p.total = p._origTotal;
+      if (p._origWeekly) p.weeklyGoals = [...p._origWeekly];
     }
     DATA.players = DATA.players.filter(p => !p._live);
 
+    const liveGW = (DATA.totalWeeks || 0) + 1;
     for (const [rffTeam, matchData] of Object.entries(live.matches)) {
       const playerCounts = {};
       for (const g of matchData.goals) {
@@ -404,11 +406,16 @@ function applyLiveData(live) {
         });
         if (scorer) {
           if (scorer._origTotal === undefined) scorer._origTotal = scorer.total;
+          if (!scorer._origWeekly) scorer._origWeekly = [...(scorer.weeklyGoals || [])];
           scorer.total = scorer._origTotal + count;
+          while (scorer.weeklyGoals.length < liveGW) scorer.weeklyGoals.push(0);
+          scorer.weeklyGoals[liveGW - 1] = count;
         } else {
+          const wg = Array(liveGW).fill(0);
+          wg[liveGW - 1] = count;
           DATA.players.push({
             name: player, total: count, team: rffTeam,
-            weeklyGoals: [], _origTotal: 0, _live: true,
+            weeklyGoals: wg, _origTotal: 0, _live: true,
           });
         }
       }
