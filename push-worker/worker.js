@@ -644,6 +644,9 @@ async function runLiveScorer(env) {
       rffTeam: g.rffTeam,
       club: g.club,
       minute: g.minute,
+      match: `${g.homeTeam} ${g.homeScore}-${g.awayScore} ${g.awayTeam}`,
+      detectedAt: g.detectedAt || null,
+      isLeague: g.isLeague,
     })),
   };
 

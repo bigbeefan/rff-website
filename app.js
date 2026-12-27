@@ -296,6 +296,8 @@ function applyLiveData(live) {
 
   if (live.clubStatus) DATA.clubStatus = live.clubStatus;
 
+  renderVidiprinter(live.goals || []);
+
   const hasGoals = live.matches && Object.keys(live.matches).length > 0;
   const hasActiveMatches = live.activeMatches && live.activeMatches.length > 0;
   if (!hasGoals && !hasActiveMatches) return false;
@@ -958,6 +960,33 @@ document.getElementById('squadSearch').addEventListener('input', e => {
 document.getElementById('squadTeamSelect').addEventListener('change', () => {
   renderSquads(document.getElementById('squadSearch').value);
 });
+
+function renderVidiprinter(goals) {
+  const container = document.getElementById('vidiprinter');
+  const feed = document.getElementById('vpFeed');
+  if (!goals || goals.length === 0) {
+    container.style.display = 'none';
+    return;
+  }
+  const sorted = [...goals].sort((a, b) => {
+    if (a.detectedAt && b.detectedAt) return new Date(b.detectedAt) - new Date(a.detectedAt);
+    return 0;
+  });
+  const rows = sorted.map(g => {
+    const t = g.detectedAt ? new Date(g.detectedAt) : null;
+    const timeStr = t ? t.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '';
+    const tag = g.isLeague ? '<span class="vp-league">L</span>' : '<span class="vp-cup">C</span>';
+    return `<div class="vp-row">
+      <span class="vp-time">${timeStr}</span>
+      <span class="vp-badge" style="background:${teamColor(g.rffTeam)}"></span>
+      <span class="vp-scorer">${esc(g.player)} ${g.minute}'</span>
+      <span class="vp-match">${esc(g.match || '')}</span>
+      <span class="vp-team">${esc(g.rffTeam)}${tag}</span>
+    </div>`;
+  }).join('');
+  feed.innerHTML = rows;
+  container.style.display = 'block';
+}
 
 function renderCup() {
   const bracket = document.getElementById('cupBracket');

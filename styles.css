@@ -1620,6 +1620,101 @@ body {
   text-align: center;
 }
 
+/* ── Vidiprinter ───────────────────────────────────── */
+.vidiprinter {
+  max-width: 900px;
+  margin: 0 auto 16px;
+  padding: 0 16px;
+}
+.vp-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-bottom: none;
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.vp-title {
+  font-family: 'Courier New', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--win);
+  text-transform: uppercase;
+}
+.vp-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--win);
+  animation: vp-pulse 1.5s ease-in-out infinite;
+}
+@keyframes vp-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+.vp-feed {
+  background: #0a0c10;
+  border: 1px solid var(--border);
+  border-radius: 0 0 var(--radius) var(--radius);
+  max-height: 220px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.vp-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border-bottom: 1px solid rgba(48,54,61,0.4);
+  font-family: 'Courier New', monospace;
+  font-size: 12px;
+  line-height: 1.4;
+  animation: vp-flash 2s ease-out;
+}
+.vp-row:last-child { border-bottom: none; }
+@keyframes vp-flash {
+  0% { background: rgba(63,185,80,0.25); }
+  100% { background: transparent; }
+}
+.vp-time {
+  color: var(--text-muted);
+  font-size: 11px;
+  flex-shrink: 0;
+  min-width: 42px;
+}
+.vp-badge {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+.vp-match {
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+.vp-scorer {
+  color: var(--win);
+  font-weight: 700;
+}
+.vp-team {
+  color: var(--text-muted);
+  margin-left: auto;
+  text-align: right;
+  flex-shrink: 0;
+  font-size: 11px;
+}
+.vp-league { color: var(--win); font-size: 9px; font-weight: 700; margin-left: 2px; }
+.vp-cup { color: var(--draw); font-size: 9px; font-weight: 700; margin-left: 2px; }
+@media (max-width: 600px) {
+  .vp-row { flex-wrap: wrap; gap: 4px; padding: 6px 8px; }
+  .vp-match { display: none; }
+  .vp-team { margin-left: 0; }
+}
+
 /* ── Scrollbar ─────────────────────────────────────── */
 ::-webkit-scrollbar { width: 8px; }
 ::-webkit-scrollbar-track { background: var(--bg-deep); }
