@@ -1622,9 +1622,7 @@ body {
 
 /* ── Vidiprinter ───────────────────────────────────── */
 .vidiprinter {
-  max-width: 900px;
-  margin: 0 auto 16px;
-  padding: 0 16px;
+  margin-bottom: 16px;
 }
 .vp-header {
   display: flex;
