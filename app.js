@@ -560,6 +560,7 @@ async function fetchAllData() {
     const sqResp = await fetch('rff-squads.json?t=' + Date.now());
     if (sqResp.ok) {
       const sqData = await sqResp.json();
+      DATA.squadsGameweek = sqData.gameweek || 0;
       const lookup = {};
       const squadsFromJson = [];
       for (const [team, roster] of Object.entries(sqData.teams || {})) {
@@ -622,6 +623,9 @@ async function fetchAllData() {
     }
   } else {
     currentGw = latestPlayedWeek || 1;
+  }
+  if (DATA.squadsGameweek && DATA.squadsGameweek > currentGw && DATA.fixtures[DATA.squadsGameweek]) {
+    currentGw = DATA.squadsGameweek;
   }
   renderGwSelector();
   renderFixtures(currentGw);
