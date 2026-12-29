@@ -314,11 +314,14 @@ function applyLiveData(live) {
     }
   }
 
-  // Update fixture cards — current GW and any past GW with unfilled scores
+  // Update fixture cards — current GW plus past GWs with unfilled scores
   const gwsToUpdate = new Set([currentGw]);
   for (const gw of Object.keys(DATA.fixtures)) {
-    const gwMatches = DATA.fixtures[gw];
-    if (gwMatches && gwMatches.some(m => m.hScore === null)) gwsToUpdate.add(Number(gw));
+    const gwNum = Number(gw);
+    if (gwNum < currentGw) {
+      const gwMatches = DATA.fixtures[gw];
+      if (gwMatches && gwMatches.some(m => m.hScore === null)) gwsToUpdate.add(gwNum);
+    }
   }
 
   for (const gw of gwsToUpdate) {
