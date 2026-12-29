@@ -314,12 +314,18 @@ function applyLiveData(live) {
     }
   }
 
-  // Update fixture cards for current GW
-  const matches = DATA.fixtures[currentGw];
-  if (matches) {
+  // Update fixture cards — current GW and any past GW with unfilled scores
+  const gwsToUpdate = new Set([currentGw]);
+  for (const gw of Object.keys(DATA.fixtures)) {
+    const gwMatches = DATA.fixtures[gw];
+    if (gwMatches && gwMatches.some(m => m.hScore === null)) gwsToUpdate.add(Number(gw));
+  }
+
+  for (const gw of gwsToUpdate) {
+    const matches = DATA.fixtures[gw];
+    if (!matches) continue;
     let anyLive = false;
     for (const m of matches) {
-      // Reset to original state before each reapply
       if (m._origHScore !== undefined) m.hScore = m._origHScore;
       if (m._origAScore !== undefined) m.aScore = m._origAScore;
       for (const p of (m.homePlayers || [])) {
@@ -382,7 +388,7 @@ function applyLiveData(live) {
         }
       }
     }
-    if (anyLive) renderFixtures(currentGw);
+    if (anyLive && gw === currentGw) renderFixtures(currentGw);
   }
 
   // Update top scorers with live goals (totals + bar chart)
