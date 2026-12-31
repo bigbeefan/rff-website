@@ -1,5 +1,7 @@
 {
   "gameweek": 20,
+  "gwStartDate": "2027-01-01",
+  "gwEndDate": "2027-01-04",
   "updatedFrom": "Wk 20",
   "teams": {
     "Glennoble Foot 38": {

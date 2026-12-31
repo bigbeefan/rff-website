@@ -463,6 +463,11 @@ async function runLiveScorer(env) {
   const squadsData = await env.PUSH_SUBS.get('config:squads', 'json');
   if (!squadsData || !squadsData.teams) return;
 
+  // Only score goals within the gameweek date range
+  if (squadsData.gwStartDate && squadsData.gwEndDate) {
+    if (today < squadsData.gwStartDate || today > squadsData.gwEndDate) return;
+  }
+
   const state = (await env.PUSH_SUBS.get('scorer:state', 'json')) || { goalsDetected: [] };
   if (!state.finishedClubs) state.finishedClubs = [];
   const detectedKeys = new Set(state.goalsDetected.map(g => g.key));
