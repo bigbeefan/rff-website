@@ -153,13 +153,13 @@
         {"name": "Andy Ryan", "club": "Hamilton"},
         {"name": "David Ajiboye", "club": "Carlisle United"},
         {"name": "David Kamara", "club": "Tranmere Rovers"},
-        {"name": "Zachary Sapsford", "club": "Dundee United"},
-        {"name": "Will Harris", "club": "Hartlepool United"}
+        {"name": "Lee Bonis", "club": "Chesterfield"},
+        {"name": "Zachary Sapsford", "club": "Dundee United"}
       ],
       "cupOnly": [
+        {"name": "Will Harris", "club": "Hartlepool United"},
         {"name": "Kieren Donnelly", "club": "Tamworth"},
-        {"name": "Ayase Ueda", "club": "Lille"},
-        {"name": "Dylan Borso", "club": "Greenock Morton"}
+        {"name": "Ayase Ueda", "club": "Lille"}
       ]
     },
     "The (C)amp Town Ladies": {
@@ -238,12 +238,12 @@
         {"name": "Dipo Akinyemi", "club": "Eastleigh"},
         {"name": "Aaron Blair", "club": "Eastleigh"},
         {"name": "Kevin Nisbet", "club": "Aberdeen"},
-        {"name": "Jayden Wareham", "club": "Wycombe Wanderers"}
+        {"name": "Taty Castellanos", "club": "West Ham United"}
       ],
       "cupOnly": [
         {"name": "Will Grigg", "club": "Forest Green Rovers"},
         {"name": "Vangelis Pavlidis", "club": "Benfica"},
-        {"name": "Jean-Philippe Mateta", "club": "Crystal Palace"}
+        {"name": "Jayden Wareham", "club": "Wycombe Wanderers"}
       ]
     },
     "AC MilAnthony": {
