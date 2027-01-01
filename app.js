@@ -811,7 +811,8 @@ function renderFixtures(week) {
       if (!p) return '';
       if (p.goals > 0) return p.goals;
       if (played) return '<span class="zero-goals">0</span>';
-      const lookup = DATA.clubLookup[p.name];
+      const pName = p.name.replace(/\s*\(.*?\)\s*$/, '');
+      const lookup = DATA.clubLookup[pName];
       if (!lookup) return '';
       const cs = DATA.clubStatus[lookup.club];
       if (cs) {
