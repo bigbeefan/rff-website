@@ -634,7 +634,7 @@ async function fetchAllData() {
   } else {
     currentGw = latestPlayedWeek || 1;
   }
-  if (DATA.squadsGameweek && DATA.squadsGameweek > currentGw && DATA.fixtures[DATA.squadsGameweek]) {
+  if (DATA.squadsGameweek && DATA.fixtures[DATA.squadsGameweek]) {
     currentGw = DATA.squadsGameweek;
   }
   renderGwSelector();
