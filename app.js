@@ -355,7 +355,7 @@ function applyLiveData(live) {
             playerCounts[g.player] = (playerCounts[g.player] || 0) + 1;
           }
           for (const [player, count] of Object.entries(playerCounts)) {
-            const existing = m.homePlayers.find(p => p.name === player);
+            const existing = m.homePlayers.find(p => p.name.replace(/\s*\(.*?\)\s*$/, '') === player);
             if (existing) {
               if (existing._origGoals === undefined) existing._origGoals = existing.goals;
               existing.goals = existing._origGoals + count;
@@ -376,7 +376,7 @@ function applyLiveData(live) {
             playerCounts[g.player] = (playerCounts[g.player] || 0) + 1;
           }
           for (const [player, count] of Object.entries(playerCounts)) {
-            const existing = m.awayPlayers.find(p => p.name === player);
+            const existing = m.awayPlayers.find(p => p.name.replace(/\s*\(.*?\)\s*$/, '') === player);
             if (existing) {
               if (existing._origGoals === undefined) existing._origGoals = existing.goals;
               existing.goals = existing._origGoals + count;
