@@ -585,6 +585,7 @@ async function fetchAllData() {
         squadsFromJson.push({ team, players });
       }
       DATA.clubLookup = lookup;
+      DATA.kickoffs = sqData.kickoffs || {};
       jsonSquads = squadsFromJson.sort((a, b) => a.team.localeCompare(b.team));
     }
   } catch (e) { /* non-critical */ }
@@ -801,6 +802,11 @@ function renderFixtures(week) {
     const scorerGoalText = (s) => s.goals > 1 ? ` (${s.goals})` : '';
 
     const csLive = Object.keys(DATA.clubStatus).length > 0;
+    const fmtKoDate = (d) => {
+      const dt = new Date(d + 'T00:00:00');
+      const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+      return days[dt.getDay()];
+    };
     const goalsCell = (p) => {
       if (!p) return '';
       if (p.goals > 0) return p.goals;
@@ -808,10 +814,21 @@ function renderFixtures(week) {
       const lookup = DATA.clubLookup[p.name];
       if (!lookup) return '';
       const cs = DATA.clubStatus[lookup.club];
-      if (!cs) return csLive ? '<span class="zero-goals">0</span>' : '';
-      if (cs.status === 'finished') return '<span class="zero-goals">0</span>';
-      if (cs.status === 'notstarted' || cs.status === 'not_started') return cs.kickoff ? `<span class="kickoff-time">${cs.kickoff}</span>` : '';
-      if (cs.status === 'tomorrow') return cs.kickoff ? `<span class="kickoff-time">Tom ${cs.kickoff}</span>` : '<span class="kickoff-time">Tomorrow</span>';
+      if (cs) {
+        if (cs.status === 'finished') return '<span class="zero-goals">0</span>';
+        if (cs.status === 'notstarted' || cs.status === 'not_started') return cs.kickoff ? `<span class="kickoff-time">${cs.kickoff}</span>` : '';
+        if (cs.status === 'tomorrow') return cs.kickoff ? `<span class="kickoff-time">Tom ${cs.kickoff}</span>` : '<span class="kickoff-time">Tomorrow</span>';
+        if (cs.status === '1st_half' || cs.status === '2nd_half' || cs.status === 'halftime') return '<span class="zero-goals">0</span>';
+        return '';
+      }
+      const ko = DATA.kickoffs && DATA.kickoffs[lookup.club];
+      if (ko === null) return '<span class="kickoff-time no-match">—</span>';
+      if (ko && ko.date && ko.time) {
+        const today = new Date().toISOString().split('T')[0];
+        if (ko.date === today) return `<span class="kickoff-time">${ko.time}</span>`;
+        return `<span class="kickoff-time">${fmtKoDate(ko.date)} ${ko.time}</span>`;
+      }
+      if (csLive) return '<span class="zero-goals">0</span>';
       return '';
     };
 
