@@ -136,15 +136,15 @@
     },
     "Torkey": {
       "league": [
-        {"name": "Jacob Murrell", "club": "Falkirk"},
+        {"name": "Emil Riis Jakobsen", "club": "Leicester City"},
+        {"name": "Aaron Collins", "club": "Milton Keynes Dons"},
         {"name": "Matt Rush", "club": "Boreham Wood"},
         {"name": "Harry Leonard", "club": "Peterborough United"},
-        {"name": "Ben Wodskou", "club": "Solihull Moors"},
-        {"name": "Aaron Collins", "club": "Milton Keynes Dons"}
+        {"name": "Jacob Murrell", "club": "Falkirk"}
       ],
       "cupOnly": [
+        {"name": "Ben Wodskou", "club": "Solihull Moors"},
         {"name": "Iwan Morgan", "club": "Grimsby Town"},
-        {"name": "Emil Riis Jakobsen", "club": "Leicester City"},
         {"name": "Serhou Guirassy", "club": "Borussia Dortmund"}
       ]
     },
