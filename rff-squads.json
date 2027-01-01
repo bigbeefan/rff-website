@@ -196,12 +196,12 @@
         {"name": "Innes Lawson", "club": "Edinburgh City"},
         {"name": "Jay Stansfield", "club": "Birmingham City"},
         {"name": "Leighton McIntosh", "club": "Dumbarton"},
-        {"name": "James Maddison", "club": "Tottenham Hotspur"}
+        {"name": "Bailey Cadamarteri", "club": "Wrexham"}
       ],
       "cupOnly": [
+        {"name": "James Maddison", "club": "Tottenham Hotspur"},
         {"name": "Harry Kane", "club": "Bayern Munich"},
-        {"name": "Morgan Rogers", "club": "Chelsea"},
-        {"name": "Kieffer Moore", "club": "Wrexham"}
+        {"name": "Morgan Rogers", "club": "Chelsea"}
       ]
     },
     "Wardynamo Kyiv": {
@@ -220,16 +220,16 @@
     },
     "Urawa Red Simons": {
       "league": [
-        {"name": "Cyle Larin", "club": "Southampton"},
+        {"name": "Eom Ji-Sung", "club": "Swansea City"},
         {"name": "Jack Diamond", "club": "Stockport County"},
         {"name": "Leon Chambers-Parillon", "club": "Southend United"},
         {"name": "Will Evans", "club": "Plymouth Argyle"},
         {"name": "Ronan Hale", "club": "Gillingham"}
       ],
       "cupOnly": [
-        {"name": "Eom Ji-Sung", "club": "Swansea City"},
         {"name": "Luis Suarez", "club": "Sporting"},
-        {"name": "Olufela Olomola", "club": "Wealdstone"}
+        {"name": "Olufela Olomola", "club": "Wealdstone"},
+        {"name": "Cyle Larin", "club": "Southampton"}
       ]
     },
     "eBBFleet United": {
