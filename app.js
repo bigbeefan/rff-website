@@ -437,46 +437,6 @@ function applyLiveData(live) {
     renderScorers();
   }
 
-  // Recalculate league table with live scores
-  if (DATA.table && DATA.table.length > 0 && hasGoals) {
-    for (const t of DATA.table) {
-      if (!t._orig) {
-        t._orig = { pts: t.pts, f: t.f, a: t.a, gd: t.gd, w: t.w, d: t.d, l: t.l, pl: t.pl };
-      } else {
-        Object.assign(t, t._orig);
-      }
-    }
-    const liveMatches = DATA.fixtures[DATA.squadsGameweek || currentGw];
-    if (liveMatches) {
-      for (const m of liveMatches) {
-        if (!m.live) continue;
-        const hRow = DATA.table.find(t => t.club === m.home);
-        const aRow = DATA.table.find(t => t.club === m.away);
-        const hLive = liveGoalsByTeam[m.home];
-        const aLive = liveGoalsByTeam[m.away];
-        const hGoals = hLive ? hLive.leagueGoals : 0;
-        const aGoals = aLive ? aLive.leagueGoals : 0;
-        if (hRow) {
-          hRow.f += hGoals; hRow.a += aGoals; hRow.gd = hRow.f - hRow.a;
-          if (hGoals > aGoals) { hRow.w++; hRow.pts += 3; }
-          else if (hGoals === aGoals) { hRow.d++; hRow.pts += 1; }
-          else { hRow.l++; }
-          hRow.pl++;
-        }
-        if (aRow) {
-          aRow.f += aGoals; aRow.a += hGoals; aRow.gd = aRow.f - aRow.a;
-          if (aGoals > hGoals) { aRow.w++; aRow.pts += 3; }
-          else if (aGoals === hGoals) { aRow.d++; aRow.pts += 1; }
-          else { aRow.l++; }
-          aRow.pl++;
-        }
-      }
-    }
-    DATA.table.sort((a, b) => b.pts - a.pts || b.gd - a.gd || b.f - a.f);
-    DATA.table.forEach((t, i) => t.pos = i + 1);
-    renderTable();
-  }
-
   // Show or clear live indicator
   const statusEl = document.querySelector('.gameweek-label');
   if (statusEl) {
