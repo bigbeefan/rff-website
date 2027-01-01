@@ -328,6 +328,7 @@ function applyLiveData(live) {
     const matches = DATA.fixtures[gw];
     if (!matches) continue;
     let anyLive = false;
+    const isLiveGw = gw === DATA.squadsGameweek;
     for (const m of matches) {
       if (m._origHScore !== undefined) m.hScore = m._origHScore;
       if (m._origAScore !== undefined) m.aScore = m._origAScore;
@@ -358,15 +359,15 @@ function applyLiveData(live) {
             const existing = m.homePlayers.find(p => p.name.replace(/\s*\(.*?\)\s*$/, '') === player);
             if (existing) {
               if (existing._origGoals === undefined) existing._origGoals = existing.goals;
-              existing.goals = existing._origGoals + count;
+              existing.goals = (isLiveGw ? 0 : existing._origGoals) + count;
             } else {
               m.homePlayers.push({ name: player, goals: count, _live: true });
             }
           }
-          m.hScore = (m._origHScore || 0) + hLive.leagueGoals;
+          m.hScore = (isLiveGw ? 0 : (m._origHScore || 0)) + hLive.leagueGoals;
         } else {
           if (m._origHScore === undefined) m._origHScore = m.hScore;
-          m.hScore = m._origHScore || 0;
+          m.hScore = isLiveGw ? 0 : (m._origHScore || 0);
         }
 
         if (aLive) {
@@ -379,15 +380,15 @@ function applyLiveData(live) {
             const existing = m.awayPlayers.find(p => p.name.replace(/\s*\(.*?\)\s*$/, '') === player);
             if (existing) {
               if (existing._origGoals === undefined) existing._origGoals = existing.goals;
-              existing.goals = existing._origGoals + count;
+              existing.goals = (isLiveGw ? 0 : existing._origGoals) + count;
             } else {
               m.awayPlayers.push({ name: player, goals: count, _live: true });
             }
           }
-          m.aScore = (m._origAScore || 0) + aLive.leagueGoals;
+          m.aScore = (isLiveGw ? 0 : (m._origAScore || 0)) + aLive.leagueGoals;
         } else {
           if (m._origAScore === undefined) m._origAScore = m.aScore;
-          m.aScore = m._origAScore || 0;
+          m.aScore = isLiveGw ? 0 : (m._origAScore || 0);
         }
       }
     }
