@@ -446,8 +446,9 @@ function applyLiveData(live) {
         Object.assign(t, t._orig);
       }
     }
-    if (matches) {
-      for (const m of matches) {
+    const liveMatches = DATA.fixtures[DATA.squadsGameweek || currentGw];
+    if (liveMatches) {
+      for (const m of liveMatches) {
         if (!m.live) continue;
         const hRow = DATA.table.find(t => t.club === m.home);
         const aRow = DATA.table.find(t => t.club === m.away);
