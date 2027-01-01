@@ -711,7 +711,9 @@ async function fetchAllData() {
     for (const p of DATA.players) {
       const key = p.name + '|' + p.team;
       const keyLower = key.toLowerCase();
-      const wg = weekGoals[key] || Object.values(weekGoals).find(w => (w.name + '|' + w.team).toLowerCase() === keyLower);
+      const pBase = p.name.replace(/\s*\(.*?\)\s*$/, '').toLowerCase();
+      const pTeamLower = p.team.toLowerCase();
+      const wg = weekGoals[key] || Object.values(weekGoals).find(w => (w.name + '|' + w.team).toLowerCase() === keyLower) || Object.values(weekGoals).find(w => w.name.replace(/\s*\(.*?\)\s*$/, '').toLowerCase() === pBase && w.team.toLowerCase() === pTeamLower);
       p.weeklyGoals = [];
       for (let w = 1; w <= totalWeeks; w++) {
         p.weeklyGoals.push(wg ? (wg.weeks[w] || 0) : 0);
