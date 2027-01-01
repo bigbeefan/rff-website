@@ -801,9 +801,11 @@ function renderFixtures(week) {
     const scorerGoalText = (s) => s.goals > 1 ? ` (${s.goals})` : '';
 
     const csLive = Object.keys(DATA.clubStatus).length > 0;
+    const isPastGw = week < currentGw;
     const goalsCell = (p) => {
       if (!p) return '';
       if (p.goals > 0) return p.goals;
+      if (isPastGw) return played ? '<span class="zero-goals">0</span>' : '';
       const lookup = DATA.clubLookup[p.name];
       if (!lookup) return '';
       const cs = DATA.clubStatus[lookup.club];
